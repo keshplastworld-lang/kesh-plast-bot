@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="uz" id="htmlRoot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Kesh Plast</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --bg:var(--tg-theme-secondary-bg-color,#f2f2f7);--card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
+  --text:var(--tg-theme-text-color,#111);--hint:var(--tg-theme-hint-color,#8a8a8e);--sub:var(--tg-theme-subtitle-text-color,#6d6d72);
+  --accent:var(--tg-theme-button-color,#2481cc);--onaccent:var(--tg-theme-button-text-color,#fff);--link:var(--tg-theme-link-color,#2481cc);
+  --line:rgba(128,128,128,.22);--danger:var(--tg-theme-destructive-text-color,#d93b3b);--warnbg:rgba(239,159,39,.16);--warn:#a36b0d;
+  --okbg:rgba(52,168,83,.15);--ok:#2e8b47;--soft:rgba(128,128,128,.12);--tint:rgba(36,129,204,.12)
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+input{font:inherit;color:inherit}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+.hd b{font-size:15px;font-weight:600}.hd small{display:block;font-size:12px;color:var(--sub)}
+.av{cursor:pointer;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--onaccent);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.sc{flex:1;overflow-y:auto;padding:4px 14px 16px}
+.ttl{font-size:22px;font-weight:600;margin:6px 2px 2px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ttl small{font-size:11px;font-weight:400;color:var(--hint)}.ttl.neg{color:var(--danger)}
+.gap{height:8px}
+.bal{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:13px;color:var(--sub)}
+.bal b{font-weight:600;color:var(--text)}.bal .dt{margin-left:auto;font-size:11px;color:var(--hint)}.bal i{color:var(--accent);font-size:17px}
+.pill{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin-bottom:10px}
+.pill div{flex:1;text-align:center;font-size:14px;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;color:var(--sub)}
+.pill div.on{background:var(--accent);color:var(--onaccent);font-weight:600}.pill div.on.red{background:var(--danger);color:#fff}
+.card{background:var(--card);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0 14px;font-size:12px;color:var(--sub)}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:19px;color:var(--hint)}
+.row{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px;border-top:.5px solid var(--line);cursor:pointer}
+.row.first{border-top:none}
+.ic{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--tint);color:var(--accent);font-size:16px}
+.rl{font-size:15px;flex-shrink:0}
+.rv{flex:1;text-align:right;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv.set{color:var(--link);font-weight:600}
+.row input{border:none;background:transparent;outline:none;text-align:right;font-size:16px;height:48px;flex:1;min-width:0;color:var(--link)}
+.row input::placeholder{color:var(--hint);font-weight:400}
+.bad{background:rgba(217,59,59,.12)!important}
+.hint{font-size:12px;color:var(--hint);padding:0 14px 8px;text-align:right;margin-top:-4px}
+.warn{display:flex;gap:6px;align-items:flex-start;background:var(--warnbg);color:var(--warn);font-size:13px;padding:8px 14px}
+.warn i{font-size:16px;margin-top:1px}
+.amt{padding:12px 14px;text-align:center}
+.amt input{border:none;background:transparent;outline:none;text-align:center;font-size:32px;font-weight:600;height:48px;width:100%;color:var(--text)}
+.amt.neg input{color:var(--danger)}.amt small{font-size:12px;color:var(--sub)}
+.chips{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.chips div{font-size:14px;min-height:40px;padding:0 18px;display:flex;align-items:center;border-radius:999px;border:.5px solid var(--line);cursor:pointer;color:var(--sub)}
+.chips div.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.qn{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
+.qn div{font-size:13px;min-height:34px;padding:0 12px;display:flex;align-items:center;border-radius:999px;background:var(--soft);color:var(--sub);cursor:pointer}
+.tot{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;font-size:15px;border-top:.5px solid var(--line)}
+.tot b{font-weight:600}.neg-t{color:var(--danger)}
+.mini{display:flex;align-items:center;gap:10px;padding:8px 4px 8px 14px;cursor:pointer}
+.mini .t{flex:1;min-width:0}.mini .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .t span{font-size:13px;color:var(--sub)}
+.add{color:var(--link);text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;margin-bottom:6px}
+.more{font-size:13px;color:var(--sub);text-align:center;padding:2px 0 10px;cursor:pointer}
+.err{color:var(--danger);font-size:13px;margin:0 4px 8px}
+.btn{background:var(--accent);color:var(--onaccent);text-align:center;border-radius:12px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;cursor:pointer;border:none;width:100%}
+.btn.red{background:var(--danger);color:#fff}.btn.busy{opacity:.6;pointer-events:none}
+.btn2{text-align:center;border-radius:12px;min-height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:.5px solid var(--line);margin-top:8px;color:var(--danger)}
+.mb{padding:8px 14px;display:none}.mb.show{display:block}
+.today{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);min-height:38px;padding:0 16px;border-top:.5px solid var(--line);background:var(--card);cursor:pointer}
+.nav{display:flex;border-top:.5px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+.nav div{position:relative;flex:1;text-align:center;padding:8px 0 10px;font-size:11px;color:var(--hint);cursor:pointer;border-top:2px solid transparent}
+.nav div i{display:block;font-size:23px;margin-bottom:2px}
+.nav div.on{color:var(--accent);border-top-color:var(--accent);font-weight:600}
+.nav .dot{position:absolute;top:6px;left:58%;width:8px;height:8px;border-radius:50%;background:#ef9f27}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;z-index:5}
+.sh{background:var(--card);width:100%;border-radius:18px 18px 0 0;max-height:86%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sh .gr{width:36px;height:4px;border-radius:2px;background:var(--line);margin:8px auto}
+.sh .top{padding:0 14px 8px}.sh .top>div{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.sh .top b{font-size:17px;font-weight:600}
+.sh input.q{width:100%;border:none;outline:none;background:var(--soft);border-radius:10px;height:42px;padding:0 12px;font-size:16px}
+.sh .lst{overflow-y:auto;padding:0 8px 16px}
+.sh .gl{font-size:12px;color:var(--hint);padding:12px 8px 4px}
+.sh .it{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:6px 8px;border-radius:8px;cursor:pointer;gap:8px}
+.sh .it.on{color:var(--link);font-weight:600}.sh .it.off{color:var(--hint);text-decoration:line-through}
+.sh .lt{display:block;font-size:12px;color:var(--hint);font-weight:400;text-decoration:none}
+.full{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:28px 16px 16px;z-index:4;overflow-y:auto}
+.ck{width:64px;height:64px;border-radius:50%;background:var(--okbg);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 10px}
+.full table{width:100%;border-collapse:collapse;font-size:14px}.full td{padding:8px 12px;border-top:.5px solid var(--line)}
+.center{text-align:center}.muted{color:var(--sub);font-size:14px}
+.banner{display:flex;gap:8px;align-items:center;background:var(--warnbg);color:var(--warn);font-size:13px;padding:9px 12px;border-radius:12px;margin:8px 0 10px}
+.banner b{margin-left:auto;cursor:pointer;color:var(--link);white-space:nowrap}
+.skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
+@keyframes pl{50%{opacity:.5}}
+.shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.toast{position:fixed;left:14px;right:14px;bottom:110px;background:rgba(30,30,30,.92);color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;z-index:9;display:none}
+</style>
+</head>
+<body>
+<div class="hd"><div><b id="co"></b><small id="who">&nbsp;</small></div><div class="av" id="av">··</div></div>
+<div class="sc" id="sc"><div class="skel"></div><div class="skel"></div><div class="skel" style="height:140px"></div></div>
+<div class="mb" id="mb"><button class="btn" id="saveBtn"></button></div>
+<div class="today" id="todayBar" style="display:none"></div>
+<div class="nav" id="nav" style="display:none">
+  <div data-t="kassa" class="on"><i class="ti ti-cash"></i><span></span></div>
+  <div data-t="sotuv"><i class="ti ti-shopping-cart"></i><span></span></div>
+  <div data-t="kirim"><i class="ti ti-truck-delivery"></i><span></span></div>
+</div>
+<div class="ov" id="ov"><div class="sh"><div class="gr"></div>
+  <div class="top"><div><b id="sht"></b><span class="ib" id="shc"><i class="ti ti-x"></i></span></div>
+  <input class="q" id="shq" autocomplete="off"></div>
+  <div class="lst" id="shl"></div></div></div>
+<div class="full" id="full"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const CFG = window.KPB_CONFIG || {};
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => { const neg = n < 0; n = Math.round(Math.abs(n) * 100) / 100; const [i, d] = String(n).split("."); return (neg ? "−" : "") + i.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (d ? "," + d : ""); };
+const num = s => parseFloat(String(s == null ? "" : s).replace(/\s/g, "").replace(",", ".")) || 0;
+const dmy = s => s ? s.split("-").reverse().join(".") : "";
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+const hap = (t, v) => { try { if (!tg || !tg.HapticFeedback) return; t === "sel" ? tg.HapticFeedback.selectionChanged() : tg.HapticFeedback.notificationOccurred(v); } catch (e) {} };
+
+// ---------- til ----------
+const I18N = window.KPB_I18N;
+let LANG = I18N.DEFAULT;
+const t = (k, ...a) => { const s = (I18N[LANG] && I18N[LANG][k]) || I18N[I18N.DEFAULT][k] || k; return s.replace(/\{(\d+)\}/g, (m, i) => a[i] !== undefined ? a[i] : m); };
+function pickLang(saved) {
+  if (saved && I18N[saved]) return saved;
+  const lc = String((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || navigator.language || "").slice(0, 2);
+  return I18N[lc] ? lc : I18N.DEFAULT;
+}
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  $("nav").querySelectorAll("div[data-t]").forEach(n => n.querySelector("span").textContent = t(n.dataset.t));
+  $("shq").placeholder = t("search"); $("shc").setAttribute("aria-label", t("close"));
+}
+
+// ---------- transliteratsiya bilan qidiruv ----------
+const TR = {"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"x","ц":"ts","ч":"ch","ш":"sh","щ":"sh","ъ":"","ы":"i","ь":"","э":"e","ю":"yu","я":"ya","ў":"o","қ":"q","ғ":"g","ҳ":"h"};
+const lat = s => String(s).toLowerCase().split("").map(c => TR[c] !== undefined ? TR[c] : c).join("");
+const fold = s => lat(s).replace(/[’'ʻʼ‘`]/g, "").replace(/kh/g, "h").replace(/zh/g, "j").replace(/ts/g, "s").replace(/x/g, "h").replace(/q/g, "k").replace(/w/g, "v").replace(/ye/g, "e").replace(/[^a-z0-9]+/g, " ").trim();
+function lev1(a, b) { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return e + (a.length - i) + (b.length - j) <= 1; }
+function hit(item, q) { const I = fold(item), Q = fold(q); if (!Q) return true; if (I.includes(Q)) return true; const iw = I.split(" "); return Q.split(" ").every(w => iw.some(x => x.includes(w) || (w.length >= 4 && (lev1(w, x.slice(0, w.length)) || lev1(w, x))))); }
+const cap = s => lat(s).replace(/(^|[\s"(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+
+// ---------- saqlash joyi (Telegram CloudStorage, bo'lmasa localStorage) ----------
+const Store = {
+  get(k) { return new Promise(res => { try { if (inTg && tg.CloudStorage) tg.CloudStorage.getItem(k, (e, v) => res(e ? null : v)); else res(localStorage.getItem(k)); } catch (e) { res(null); } }); },
+  set(k, v) { try { if (inTg && tg.CloudStorage) tg.CloudStorage.setItem(k, v, () => {}); else localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { if (inTg && tg.CloudStorage) tg.CloudStorage.removeItem(k, () => {}); else localStorage.removeItem(k); } catch (e) {} },
+};
+
+// ---------- server ----------
+async function api(action, payload) {
+  const ctl = new AbortController(); const tmr = setTimeout(() => ctl.abort(), CFG.requestTimeoutMs || 30000);
+  let res;
+  try {
+    res = await fetch(CFG.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ action, lang: LANG, initData: inTg ? tg.initData : "" }, payload || {})), signal: ctl.signal });
+  } catch (e) { const er = new Error(t("noNet")); er.network = true; throw er; }
+  finally { clearTimeout(tmr); }
+  let j; try { j = await res.json(); } catch (e) { const er = new Error(t("badResp")); er.network = true; throw er; }
+  if (!j.ok) { const er = new Error(j.message || t("error")); er.code = j.code; er.extra = j.extra; throw er; }
+  return j;
+}
+
+// ---------- holat ----------
+let D = null, tab = "kassa", V = {}, bad = {}, draft = {}, mem = { dir: "in", cur: "UZS" }, pending = [], sk = null, busy = false, screen = "form";
+const SECTIONS = ["kassa", "sotuv", "kirim"];
+const TITLE = s => s === "kirim" ? t("kirimTitle") : t(s);
+const lab = v => !D ? v : (LANG === I18N.DEFAULT ? (D.labels[v] || v) : (D.labels[LANG + "." + v] || v));
+const item = () => ({ item: "", kg: "", price: "", open: true, sort: "" });
+function fresh(t) {
+  const S = D.settings.values, O = D.lists.options;
+  const first = (sec, f, pref) => { const o = (O[sec] && O[sec][f]) || []; return o.indexOf(pref) >= 0 ? pref : (o[0] || ""); };
+  if (t === "kassa") return { date: D.today, dir: mem.dir, cur: mem.cur, x2: false, dir2: "out", code: "", party: "", note: "", a1: "", a2: "" };
+  if (t === "sotuv") return { date: D.today, type: first("sotuv", "type", S.sale), vid: first("sotuv", "vid", S.fact), party: "", items: [item()] };
+  return { date: D.today, type: first("kirim", "type", S.in), status: first("kirim", "status", ""), vid: first("kirim", "vid", S.fact), party: "", items: [item()] };
+}
+/** Formada haqiqatan biror narsa kiritilganmi (qoralama belgisi va yopishda tasdiq faqat shunda) */
+function isDirty(sec) {
+  const v = V[sec]; if (!v) return false;
+  if (sec === "kassa") return !!(num(v.a1) || num(v.a2) || v.code || String(v.party || "").trim() || (String(v.note || "").trim() && !v.noteAuto));
+  return !!(v.party || v.items.some(it => it.item || num(it.kg) || num(it.price)));
+}
+const isNeg = () => (tab === "sotuv" && V.sotuv.type === D.settings.values.ret) || (tab === "kirim" && V.kirim.type === D.settings.values.out);
+const allCodes = () => { const m = {}; D.lists.codeGroups.forEach(g => g.items.forEach(x => m[x.code] = { name: x.name, group: g.group })); return m; };
+
+// ---------- ko'rinish yordamchilari ----------
+const warn = t => `<div class="warn"><i class="ti ti-alert-triangle"></i><span>${t}</span></div>`;
+const fid = k => "f_" + k.replace(":", "_");
+function pill(k, opts, redV) { return `<div class="pill" data-k="${k}">${opts.map(o => `<div data-v="${esc(o)}" class="${V[tab][k] === o ? "on" : ""}${o === redV ? " red" : ""}">${esc(lab(o))}</div>`).join("")}</div>`; }
+function chips(k, opts) { return `<div class="chips" data-k="${k}">${opts.map(o => `<div data-v="${o[0]}" class="${V[tab][k] === o[0] ? "on" : ""}">${o[1]}</div>`).join("")}</div>`; }
+function pick(k, ic, l, ph, val, first) { return `<div class="row${first ? " first" : ""}${bad[k] ? " bad" : ""}" data-pick="${k}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><span class="rv${val ? " set" : ""}">${esc(val || ph)}</span><i class="ti ti-chevron-right" style="color:var(--hint)"></i></div>`; }
+function txt(k, ic, l, ph, numeric, val) { return `<div class="row${bad[k] ? " bad" : ""}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><input data-in="${k}" ${numeric ? 'inputmode="decimal" data-num="1"' : 'enterkeyhint="next"'} placeholder="${ph}" value="${esc(val)}" maxlength="200"></div>`; }
+function dateWarn() { const diff = Math.round((new Date(D.today) - new Date(V[tab].date)) / 864e5); if (diff < 0) return warn(t("wFuture")); if (diff > D.settings.dateWarnDays) return warn(t("wOld", diff)); return ""; }
+const dateRow = () => `<div class="row first"><div class="ic"><i class="ti ti-calendar"></i></div><span class="rl">${t("date")}</span><input type="date" data-in="date" max="${D.today}" value="${V[tab].date}"></div><div id="dw">${dateWarn()}</div>`;
+
+function kassaWarn() {
+  const v = V.kassa, c2 = v.cur === "UZS" ? "USD" : "UZS", out = { UZS: 0, USD: 0 }; let h = "";
+  if (v.dir === "out") out[v.cur] += num(v.a1);
+  if (v.x2 && v.dir2 === "out") out[c2] += num(v.a2);
+  if (out.UZS > D.balance.uzs) h += warn(t("wUzs"));
+  if (out.USD > D.balance.usd) h += warn(t("wUsd"));
+  if (v.x2) {
+    const u = v.cur === "UZS" ? num(v.a1) : num(v.a2), d = v.cur === "USD" ? num(v.a1) : num(v.a2);
+    if (u && d) {
+      const r = u / d;
+      h += `<div class="hint" style="text-align:center;padding:8px 14px;margin:0">${t("rate", fmt(Math.round(r)))}${D.rate ? t("rateToday", fmt(Math.round(D.rate))) : ""}</div>`;
+      if (D.rate && Math.abs(r - D.rate) / D.rate * 100 > D.settings.rateWarnPct) h += warn(t("wRate", Math.round(Math.abs(r - D.rate) / D.rate * 100)));
+    }
+    if (v.code && v.code !== D.settings.exchangeCode) h += warn(t("wExchange", esc(D.settings.exchangeCode)));
+  }
+  return h;
+}
+
+function itemsBlock(kind) {
+  const v = V[tab], pk = kind === "s" ? "item" : "item", party = v.party, neg = isNeg(), lp = D.lastPrices[tab] || {}; let h = "";
+  v.items.forEach((it, i) => {
+    const s = num(it.kg) * num(it.price), filled = it.item && num(it.kg) && num(it.price);
+    if (!it.open && filled) {
+      h += `<div class="card"><div class="mini" data-open="${i}"><div class="ic"><i class="ti ${kind === "s" ? "ti-package" : "ti-box"}"></i></div><div class="t"><div>${esc(it.item)}</div><span>${fmt(num(it.kg))} kg × ${fmt(num(it.price))}</span></div><b class="${neg ? "neg-t" : ""}">${neg ? "−" : ""}${fmt(s)}</b><span class="ib" data-del="${i}" aria-label="${t("del")}"><i class="ti ti-trash"></i></span></div></div>`;
+      return;
+    }
+    h += `<div class="card">${v.items.length > 1 ? `<div class="ch"><span>${t("itemN", i + 1)}</span><span class="ib" data-del="${i}" aria-label="${t("del")}"><i class="ti ti-trash"></i></span></div>` : ""}`;
+    h += pick(pk + ":" + i, kind === "s" ? "ti-package" : "ti-box", kind === "s" ? t("product") : t("raw"), t("choose"), it.item, v.items.length === 1);
+    h += txt("kg:" + i, "ti-scale", t("kg"), "0", 1, it.kg) + txt("price:" + i, "ti-coin", t("price"), "0", 1, it.price);
+    const last = party && it.item ? lp[party + "|" + it.item] : 0;
+    h += `<div class="hint" id="ah_${i}">${last ? t("lastPrice", fmt(last)) : ""}</div>`;
+    if (kind === "k") h += it.more ? pick("sort:" + i, "ti-badge", t("sort"), "", it.sort) : `<div class="more" data-more="${i}">${t("more", esc(it.sort || "—"))} <i class="ti ti-chevron-down"></i></div>`;
+    h += `<div class="tot"><span style="color:var(--sub)">${t("sum")}</span><b class="${neg ? "neg-t" : ""}" id="is_${i}">${neg ? "−" : ""}${fmt(s)} ${t("som")}</b></div></div>`;
+  });
+  h += `<div class="add" data-act="additem"><i class="ti ti-plus"></i>${t("addItem")}</div><div id="gt"></div>`;
+  return h;
+}
+function gtUpd() { const g = $("gt"); if (!g) return; const v = V[tab], tot = v.items.reduce((a, it) => a + num(it.kg) * num(it.price), 0), neg = isNeg(); g.innerHTML = v.items.length > 1 ? `<div class="bal" style="justify-content:space-between"><span>${t("total", v.items.length)}</span><b class="${neg ? "neg-t" : ""}">${neg ? "−" : ""}${fmt(tot)} ${t("som")}</b></div>` : ""; }
+
+// ---------- asosiy chizish ----------
+function render(keepScroll) {
+  if (!D) return;
+  const v = V[tab], sc = $("sc"), top = sc.scrollTop, neg = isNeg(), O = D.lists.options[tab] || {}, S = D.settings.values;
+  let h = pending.length ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
+  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? `<small><i class="ti ti-device-floppy"></i> ${t("draft")}</small>` : ""}</div><div class="gap"></div>`;
+  if (tab === "kassa") {
+    h += `<div class="bal"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt">${t("asOf", dmy(D.balance.date))}</span></div>`;
+    h += `<div class="pill" data-k="dir"><div data-v="in" class="${v.dir === "in" ? "on" : ""}">${t("in")}</div><div data-v="out" class="${v.dir === "out" ? "on red" : ""}">${t("out")}</div></div>`;
+    const c2 = v.cur === "UZS" ? "USD" : "UZS";
+    h += `<div class="card"><div class="amt${bad.a1 ? " bad" : ""}${v.dir === "out" ? " neg" : ""}" id="f_a1"><input data-in="a1" data-num="1" inputmode="decimal" placeholder="0" value="${esc(v.a1)}">${chips("cur", [["UZS", t("som")], ["USD", t("dollar")]])}</div>`;
+    if (v.x2) h += `<div class="amt${bad.a2 ? " bad" : ""}${v.dir2 === "out" ? " neg" : ""}" id="f_a2" style="border-top:.5px solid var(--line)"><small>${t("second", c2 === "USD" ? t("dollar") : t("som"))}</small><input data-in="a2" data-num="1" inputmode="decimal" placeholder="0" value="${esc(v.a2)}">${chips("dir2", [["in", t("in")], ["out", t("out")]])}</div>`;
+    h += `<div id="kw">${kassaWarn()}</div></div>`;
+    h += `<div class="add" data-act="${v.x2 ? "x2off" : "x2on"}">${v.x2 ? t("removeSecond") : t("addSecond")}</div>`;
+    const codes = allCodes(), cinfo = codes[v.code];
+    const debt = cinfo && cinfo.group === D.settings.customerGroup ? (D.debts[v.code] || 0) : null;
+    h += `<div class="card">${dateRow()}${pick("code", "ti-tag", t("code"), t("choose"), cinfo ? cinfo.name + " — " + v.code : "")}${txt("party", "ti-user", t("party"), t("partyPh"), 0, v.party)}${debt !== null ? `<div class="hint">${t("debt", fmt(debt))}</div>` : ""}${txt("note", "ti-notes", t("note"), t("notePh"), 0, v.note)}<div class="qn">${D.settings.quickNotes.map(z => `<div data-iz="${esc(z)}">${esc(z)}</div>`).join("")}</div></div>`;
+  } else {
+    if ((O.type || []).length) h += pill("type", O.type, tab === "sotuv" ? S.ret : S.out);
+    if ((O.vid || []).length) h += pill("vid", O.vid);
+    h += `<div class="card">${dateRow()}${pick("party", tab === "sotuv" ? "ti-user" : "ti-building-store", tab === "sotuv" ? t("customer") : t("supplier"), t("choose"), v.party)}${tab === "kirim" ? pick("status", "ti-category", t("status"), t("choose"), lab(v.status)) : ""}</div>`;
+    h += itemsBlock(tab === "sotuv" ? "s" : "k");
+  }
+  h += `<div class="err" id="err"></div>`;
+  sc.innerHTML = h; bind(); gtUpd(); todayBar(); navDots(); mainBtn();
+  if (keepScroll) sc.scrollTop = top;
+}
+
+function navDots() { $("nav").querySelectorAll("div[data-t]").forEach(n => { let d = n.querySelector(".dot"); if (isDirty(n.dataset.t) && n.dataset.t !== tab) { if (!d) { d = document.createElement("span"); d.className = "dot"; n.appendChild(d); } } else if (d) d.remove(); }); }
+function todayBar() { const n = D.log.filter(e => e.section === tab).length; $("todayBar").innerHTML = `<span><i class="ti ti-list"></i> ${t("today", n)}</span><i class="ti ti-chevron-up"></i>`; }
+
+function mainBtn() {
+  const neg = isNeg(), text = neg ? t("saveReturn") : t("save");
+  if (inTg && tg.MainButton) {
+    const show = screen === "form" && !$("ov").style.display.includes("flex");
+    tg.MainButton.setParams({ text, color: neg ? "#d93b3b" : (tg.themeParams.button_color || "#2481cc"), text_color: "#ffffff", is_visible: show, is_active: !busy });
+    $("mb").classList.remove("show");
+  } else {
+    $("mb").classList.toggle("show", screen === "form");
+    $("saveBtn").textContent = text; $("saveBtn").classList.toggle("red", neg); $("saveBtn").classList.toggle("busy", busy);
+  }
+  const anyDraft = SECTIONS.some(s => isDirty(s));
+  try { if (inTg) anyDraft ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
+}
+
+// ---------- hodisalar ----------
+function setVal(k, val) { const [a, i] = k.split(":"); if (i !== undefined) V[tab].items[+i][a] = val; else V[tab][k] = val; markDraft(); }
+let draftTimer = null;
+function markDraft() { const sec = tab; draft[sec] = true; clearTimeout(draftTimer); draftTimer = setTimeout(() => { isDirty(sec) ? Store.set("draft_" + sec, JSON.stringify(V[sec])) : Store.del("draft_" + sec); }, 600); }
+function clearDraft(t) { draft[t] = false; Store.del("draft_" + t); }
+
+function liveUpd(k) {
+  const [a, i] = k.split(":");
+  if (i !== undefined) { const it = V[tab].items[+i], neg = isNeg(); const e = $("is_" + i); if (e) e.textContent = (neg ? "−" : "") + fmt(num(it.kg) * num(it.price)) + " " + t("som"); gtUpd(); }
+  if (tab === "kassa" && $("kw")) $("kw").innerHTML = kassaWarn();
+  if (k === "date" && $("dw")) $("dw").innerHTML = dateWarn();
+  const tt = $("sc").querySelector(".ttl"); if (tt && isDirty(tab) && !tt.querySelector("small")) tt.insertAdjacentHTML("beforeend", `<small><i class="ti ti-device-floppy"></i> ${t("draft")}</small>`);
+}
+function numFmt(el) { let raw = el.value.replace(/\./g, ",").replace(/[^\d,]/g, ""); const p = raw.split(","); let i = p[0], d = p.length > 1 ? p.slice(1).join("") : undefined; i = (i || "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, " "); el.value = d !== undefined ? i + "," + d.slice(0, 3) : i; }
+
+function bind() {
+  document.querySelectorAll("#sc .pill,#sc .chips").forEach(g => g.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+    const k = g.dataset.k; V[tab][k] = b.dataset.v; if (tab === "kassa" && (k === "dir" || k === "cur")) { mem[k] = b.dataset.v; Store.set("mem", JSON.stringify(mem)); }
+    hap("sel"); markDraft(); render(1);
+  }));
+  document.querySelectorAll("#sc [data-in]").forEach(el => {
+    el.addEventListener("input", () => { const k = el.dataset.in; if (el.dataset.num) numFmt(el); setVal(k, el.value); if (k === "note") V.kassa.noteAuto = false; if (k === "party") V.kassa.partyAuto = false; if (bad[k]) { delete bad[k]; const r = el.closest(".row,.amt"); if (r) r.classList.remove("bad"); } liveUpd(k); });
+    el.addEventListener("focus", () => setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300));
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const all = [...document.querySelectorAll("#sc [data-in]")], n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur(); } });
+  });
+  document.querySelectorAll("#sc [data-pick]").forEach(r => r.onclick = () => openSheet(r.dataset.pick));
+  document.querySelectorAll("#sc [data-iz]").forEach(c => c.onclick = () => { V.kassa.note = c.dataset.iz; V.kassa.noteAuto = false; delete bad.note; hap("sel"); markDraft(); render(1); });
+  document.querySelectorAll("#sc [data-del]").forEach(c => c.onclick = e => { e.stopPropagation(); const v = V[tab]; v.items.splice(+c.dataset.del, 1); if (!v.items.length) v.items.push(item()); markDraft(); render(1); });
+  document.querySelectorAll("#sc [data-open]").forEach(c => c.onclick = () => { V[tab].items.forEach((it, j) => it.open = j === +c.dataset.open); render(1); });
+  document.querySelectorAll("#sc [data-more]").forEach(c => c.onclick = () => { V[tab].items[+c.dataset.more].more = true; render(1); });
+  document.querySelectorAll("#sc [data-act]").forEach(a => a.onclick = () => {
+    const t = a.dataset.act, v = V[tab];
+    if (t === "additem") { v.items.forEach(it => { if (it.item && num(it.kg) && num(it.price)) it.open = false; }); v.items.push(item()); }
+    else { v.x2 = t === "x2on"; if (!v.x2) v.a2 = ""; else if (!v.code) v.code = D.settings.exchangeCode; }
+    markDraft(); render(1);
+  });
+  const rs = $("resend"); if (rs) rs.onclick = resendPending;
+}
+
+// ---------- tanlash oynasi ----------
+function src(k) {
+  const [a] = k.split(":"), O = D.lists.options[tab] || {}, top = D.top, codes = allCodes();
+  if (a === "code") return [t("code"), D.lists.codeGroups.map(g => [lab(g.group), g.items.map(x => ({ v: x.code, l: x.name + " — " + x.code }))]), top.code.filter(c => codes[c]).map(c => ({ v: c, l: codes[c].name + " — " + c }))];
+  if (a === "party") { const o = O.party || [], tp = tab === "sotuv" ? top.x : top.y; return [tab === "sotuv" ? t("customer") : t("supplier"), [["", o.map(x => ({ v: x, l: x }))]], tp.filter(x => o.includes(x)).map(x => ({ v: x, l: x }))]; }
+  if (a === "item") { const o = O.item || [], tp = tab === "sotuv" ? top.m : top.r; return [tab === "sotuv" ? t("product") : t("raw"), [["", o.map(x => ({ v: x, l: x }))]], tp.filter(x => o.includes(x)).map(x => ({ v: x, l: x }))]; }
+  if (a === "sort") return [t("sort"), [["", (O.sort || []).map(x => ({ v: x, l: lab(x) }))]], []];
+  if (a === "status") return [t("status"), [["", (O.status || []).map(x => ({ v: x, l: lab(x) }))]], []];
+}
+function curSel() { const [a, i] = sk.split(":"); return i !== undefined ? V[tab].items[+i][a] : V[tab][sk]; }
+function openSheet(k) {
+  sk = k; const s = src(k); $("sht").textContent = s[0]; $("shq").value = "";
+  const small = /^(sort|status)/.test(k); $("shq").style.display = small ? "none" : "";
+  drawList(""); $("ov").style.display = "flex"; backBtn(); mainBtn();
+}
+function closeSheet() { $("ov").style.display = "none"; backBtn(); mainBtn(); }
+function drawList(q) {
+  const s = src(sk), sel = curSel(); let h = "";
+  const row = x => { const L = cap(x.l), on = sel === x.v, showL = I18N[LANG].showLatin && L !== x.l && /[а-яё]/i.test(x.l); return `<div class="it${on ? " on" : ""}" data-v="${esc(x.v)}"><span>${esc(x.l)}${showL ? `<span class="lt">${esc(L)}</span>` : ""}</span>${on ? '<i class="ti ti-check"></i>' : ""}</div>`; };
+  if (!q && s[2].length) h += `<div class="gl">${t("frequent")}</div>` + s[2].map(row).join("");
+  s[1].forEach(g => { const it = g[1].filter(x => hit(x.l, q) || (g[0] && hit(g[0], q))); if (!it.length) return; h += `<div class="gl">${esc(g[0] || (q ? t("results") : t("all")))}</div>` + it.map(row).join(""); });
+  $("shl").innerHTML = h || `<div class="gl">${t("notFound")}</div>`;
+  $("shl").querySelectorAll(".it[data-v]").forEach(e => e.onclick = () => choose(e.dataset.v));
+}
+function choose(val) {
+  const [a, i] = sk.split(":"), v = V[tab];
+  if (i !== undefined) {
+    const it = v.items[+i];
+    if (a === "sort") it.sort = val;
+    else { it.item = val; if (tab === "kirim" && D.lists.rawSort[val]) it.sort = D.lists.rawSort[val]; else if (tab === "kirim" && !it.sort) it.sort = ((D.lists.options.kirim || {}).sort || [])[0] || ""; autoPrice(+i); }
+  } else if (sk === "code") {
+    const c = allCodes()[val]; v.code = val;
+    const auto = c && D.settings.autofillGroups.includes(c.group);
+    if (auto && (!v.party || v.partyAuto)) { v.party = c.name; v.partyAuto = true; } else if (!auto && v.partyAuto) { v.party = ""; v.partyAuto = false; }
+    const isCust = c && c.group === D.settings.customerGroup && D.settings.customerNote;
+    if (isCust && (!v.note || v.noteAuto)) { v.note = D.settings.customerNote; v.noteAuto = true; } else if (!isCust && v.noteAuto) { v.note = ""; v.noteAuto = false; }
+  } else {
+    v[sk] = val;
+    if (sk === "party") v.items.forEach((it, j) => autoPrice(j));
+  }
+  delete bad[sk]; hap("sel"); markDraft(); closeSheet(); render(1);
+}
+function autoPrice(i) {
+  const v = V[tab], it = v.items[i], p = v.party && it.item ? (D.lastPrices[tab] || {})[v.party + "|" + it.item] : 0;
+  const wasAuto = it.autoSet && num(it.price) === it.autoSet;
+  if (!num(it.price) || wasAuto) { if (p) { it.price = fmt(p); it.autoSet = p; } else if (wasAuto) { it.price = ""; it.autoSet = 0; } }
+}
+$("shq").addEventListener("input", () => drawList($("shq").value));
+$("shc").onclick = closeSheet;
+$("ov").addEventListener("click", e => { if (e.target.id === "ov") closeSheet(); });
+
+// ---------- bugungi yozuvlar ----------
+const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function leftSec(e) { return e.undoUntil ? Math.max(0, Math.floor((e.undoUntil - Date.now()) / 1000)) : 0; }
+function showLog() {
+  sk = null; $("sht").textContent = t("todayTitle", TITLE(tab)); $("shq").style.display = "none";
+  const list = D.log.filter(e => e.section === tab);
+  $("shl").innerHTML = list.length ? list.map(e => { const l = e.status === "yozildi" ? leftSec(e) : 0; const off = e.status !== "yozildi";
+    return `<div class="it${off ? " off" : ""}" style="cursor:default"><span>${esc(e.summary)}<span class="lt">${esc(e.time)} · ${esc(e.mine ? t("you") : e.who)}${off ? " · " + t("cancelled") : ""}</span></span><span style="text-align:right;font-size:14px">${esc(e.amount)}${l ? `<br><span data-undo="${esc(e.clientId)}" style="color:var(--danger);font-size:13px;cursor:pointer;display:inline-block;padding:8px 0">${t("undo")} · ${mmss(l)}</span>` : ""}</span></div>`; }).join("") : `<div class="gl">${t("noEntries")}</div>`;
+  $("shl").querySelectorAll("[data-undo]").forEach(u => u.onclick = async () => { await doUndo(u.dataset.undo); showLog(); });
+  $("ov").style.display = "flex"; backBtn(); mainBtn();
+}
+$("todayBar").onclick = showLog;
+
+// ---------- til tanlash ----------
+function showLang() {
+  sk = null; $("sht").textContent = t("language"); $("shq").style.display = "none";
+  $("shl").innerHTML = I18N.LANGS.map(l => `<div class="it${l[0] === LANG ? " on" : ""}" data-lang="${l[0]}"><span>${esc(l[1])}</span>${l[0] === LANG ? '<i class="ti ti-check"></i>' : ""}</div>`).join("");
+  $("shl").querySelectorAll("[data-lang]").forEach(e => e.onclick = () => { LANG = e.dataset.lang; Store.set("lang", LANG); hap("sel"); applyStatic(); closeSheet(); render(1); });
+  $("ov").style.display = "flex"; backBtn(); mainBtn();
+}
+$("av").onclick = () => { if (D) showLang(); };
+
+// ---------- saqlash ----------
+function collect() {
+  const v = V[tab], need = []; let data;
+  if (tab === "kassa") {
+    const c2 = v.cur === "UZS" ? "USD" : "UZS", a = { inUzs: 0, outUzs: 0, inUsd: 0, outUsd: 0 };
+    const put = (dir, cur, val) => { a[(dir === "in" ? "in" : "out") + (cur === "UZS" ? "Uzs" : "Usd")] += num(val); };
+    if (!num(v.a1)) need.push("a1"); else put(v.dir, v.cur, v.a1);
+    if (v.x2) { if (!num(v.a2)) need.push("a2"); else put(v.dir2, c2, v.a2); }
+    if (!v.code) need.push("code"); if (!String(v.note || "").trim()) need.push("note");
+    data = { date: v.date, code: v.code, party: v.party, note: v.note, a };
+  } else {
+    if (!v.party) need.push("party"); if (tab === "kirim" && !v.status) need.push("status");
+    v.items.forEach((it, i) => { if (!it.item || !num(it.kg) || !num(it.price)) it.open = true; if (!it.item) need.push("item:" + i); if (!num(it.kg)) need.push("kg:" + i); if (!num(it.price)) need.push("price:" + i); });
+    data = { date: v.date, type: v.type, vid: v.vid, party: v.party, status: v.status, items: v.items.map(it => ({ item: it.item, kg: num(it.kg), price: num(it.price), sort: it.sort })) };
+  }
+  if (v.date > D.today) need.push("date");
+  return { need, data };
+}
+
+async function save() {
+  if (busy || !D) return;
+  const { need, data } = collect(); bad = {};
+  if (need.length) {
+    need.forEach(k => bad[k] = 1); render(1); hap("n", "error");
+    const f = $(fid(need[0])) || $("dw"); if (f) { f.scrollIntoView({ block: "center", behavior: "smooth" }); f.classList.add("shake"); }
+    $("err").textContent = t("fillRed"); return;
+  }
+  if (!V[tab].clientId) V[tab].clientId = uuid();
+  const req = { section: tab, clientId: V[tab].clientId, data };
+  busy = true; setBusy(true);
+  try {
+    const r = await api("save", req);
+    afterSave(tab, req, r.entry);
+  } catch (e) {
+    if (e.network) { queuePending(req); toast(t("offlineSaved")); clearForm(tab); }
+    else { hap("n", "error"); toast(e.message); }
+  } finally { busy = false; setBusy(false); }
+}
+function setBusy(on) {
+  if (inTg && tg.MainButton) { on ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress(); tg.MainButton.setParams({ is_active: !on }); }
+  else { $("saveBtn").classList.toggle("busy", on); $("saveBtn").innerHTML = on ? `<i class="ti ti-loader-2"></i> ${t("saving")}` : (isNeg() ? t("saveReturn") : t("save")); }
+}
+function applyEntry(sec, req, entry) {
+  D.log = D.log.filter(e => e.clientId !== entry.clientId); D.log.unshift(entry);
+  if (sec === "kassa" && entry.delta && entry.status === "yozildi") { D.balance.uzs += entry.delta.uzs; D.balance.usd += entry.delta.usd; if (req.data.date > D.balance.date) D.balance.date = req.data.date; }
+  if (sec !== "kassa") req.data.items.forEach(it => { D.lastPrices[sec][req.data.party + "|" + it.item] = it.price; });
+}
+function afterSave(sec, req, entry) {
+  applyEntry(sec, req, entry); hap("n", "success");
+  const keep = V[sec]; clearDraft(sec);
+  const rows = req.data.items ? req.data.items.length : 1;
+  let cells = [];
+  if (sec === "kassa") {
+    const a = req.data.a, codes = allCodes();
+    cells = [[t("date"), dmy(req.data.date)], [t("code"), (codes[req.data.code] || {}).name + " — " + req.data.code], [t("party"), req.data.party || "—"], [t("note"), req.data.note]];
+    if (a.inUzs) cells.push([t("inUzs"), fmt(a.inUzs)]); if (a.outUzs) cells.push([t("outUzs"), fmt(a.outUzs)]);
+    if (a.inUsd) cells.push([t("inUsd"), "$" + fmt(a.inUsd)]); if (a.outUsd) cells.push([t("outUsd"), "$" + fmt(a.outUsd)]);
+  } else {
+    cells = [[t("date"), dmy(req.data.date)], [sec === "sotuv" ? t("customer") : t("supplier"), req.data.party]].concat(req.data.items.map(it => [it.item, fmt(it.kg) + " kg × " + fmt(it.price)])).concat([[t("sumTotal"), entry.amount]]);
+  }
+  screen = "ok"; mainBtn();
+  $("full").innerHTML = `<div class="ck"><i class="ti ti-check"></i></div><div class="center" style="font-size:19px;font-weight:600">${t("saved")}</div><div class="center muted" style="margin:4px 0 14px">${t("nRecords", rows)}</div><div class="card"><table>${cells.map(c => `<tr><td style="color:var(--sub)">${esc(c[0])}</td><td style="text-align:right">${esc(c[1])}</td></tr>`).join("")}</table></div>${sec === "kassa" ? `<div class="bal" style="justify-content:center"><i class="ti ti-wallet"></i><span>${t("newBalance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span></div>` : ""}<button class="btn" id="again">${t("again")}</button><div class="btn2" id="und"></div>`;
+  $("full").style.display = "flex"; backBtn();
+  const tick = () => { const u = $("und"); if (!u) return; const e = D.log.find(x => x.clientId === entry.clientId); const l = e && e.status === "yozildi" ? leftSec(e) : 0; if (!l) { u.style.display = "none"; return; } u.textContent = t("undo") + " · " + mmss(l); };
+  tick(); const tm = setInterval(() => { if (screen !== "ok") { clearInterval(tm); return; } tick(); }, 1000);
+  $("again").onclick = () => { const n = fresh(sec); n.date = keep.date; if (sec !== "kassa") { n.party = keep.party; if (sec === "kirim") n.status = keep.status; } V[sec] = n; closeFull(); };
+  $("und").onclick = async () => { if (await doUndo(entry.clientId)) { V[sec] = fresh(sec); closeFull(); } };
+}
+function closeFull() { screen = "form"; $("full").style.display = "none"; backBtn(); render(); }
+function clearForm(sec) { clearDraft(sec); V[sec] = fresh(sec); render(); }
+
+async function doUndo(clientId) {
+  try {
+    const before = D.log.find(e => e.clientId === clientId);
+    const r = await api("undo", { clientId });
+    if (before && before.section === "kassa" && before.delta) { D.balance.uzs -= before.delta.uzs; D.balance.usd -= before.delta.usd; }
+    D.log = D.log.map(e => e.clientId === clientId ? r.entry : e);
+    hap("n", "success"); toast(t("undone")); todayBar(); return true;
+  } catch (e) { hap("n", "error"); toast(e.message); return false; }
+}
+
+// ---------- internet yo'qligida navbat ----------
+function queuePending(req) { pending = pending.filter(p => p.clientId !== req.clientId); pending.push(req); Store.set("pending", JSON.stringify(pending)); }
+async function resendPending() {
+  const list = pending.slice(); let okN = 0;
+  for (const req of list) {
+    try { const r = await api("save", req); applyEntry(req.section, req, r.entry); pending = pending.filter(p => p.clientId !== req.clientId); okN++; }
+    catch (e) { if (!e.network) { pending = pending.filter(p => p.clientId !== req.clientId); toast(t("notSent", e.message)); } else break; }
+  }
+  Store.set("pending", JSON.stringify(pending)); if (okN) { hap("n", "success"); toast(t("sentN", okN)); } render(1);
+}
+
+// ---------- Telegram tugmalari ----------
+function backBtn() {
+  if (!inTg || !tg.BackButton) return;
+  const open = $("ov").style.display === "flex" || screen === "ok";
+  open ? tg.BackButton.show() : tg.BackButton.hide();
+}
+function onBack() { if ($("ov").style.display === "flex") closeSheet(); else if (screen === "ok") closeFull(); }
+let toastTimer = null;
+function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 3500); }
+
+$("nav").querySelectorAll("div[data-t]").forEach(n => n.onclick = () => { $("nav").querySelectorAll("div[data-t]").forEach(x => x.classList.remove("on")); n.classList.add("on"); tab = n.dataset.t; bad = {}; hap("sel"); render(); });
+$("saveBtn").onclick = save;
+
+// ---------- ishga tushirish ----------
+function fatal(html) { $("sc").innerHTML = `<div class="card" style="padding:20px 16px;margin-top:20px">${html}</div>`; $("nav").style.display = "none"; $("todayBar").style.display = "none"; if (inTg && tg.MainButton) tg.MainButton.hide(); }
+
+async function start() {
+  $("co").textContent = CFG.companyName || "";
+  LANG = pickLang(await Store.get("lang")); applyStatic();
+  if (inTg) {
+    tg.ready(); tg.expand();
+    try { tg.MainButton.onClick(save); tg.BackButton.onClick(onBack); } catch (e) {}
+  }
+  if (!inTg) { fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:6px">${t("openInTg")}</div><div class="center muted">${t("openInTgSub")}</div>`); return; }
+  try {
+    D = await api("init");
+  } catch (e) {
+    if (e.code === "NOT_ALLOWED") { fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("noAccess")}</div><div class="center muted">${t("noAccessSub")}</div><div class="center" style="font-size:24px;font-weight:600;margin:14px 0;user-select:all">${esc(e.extra && e.extra.id)}</div><div class="center muted">${esc(e.extra && e.extra.name)}</div>`); return; }
+    fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("loadFail")}</div><div class="center muted">${esc(e.message)}</div><button class="btn" style="margin-top:16px" onclick="location.reload()">${t("retry")}</button>`); return;
+  }
+  $("who").textContent = D.user.name;
+  $("av").textContent = D.user.name.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+  const m = await Store.get("mem"); try { if (m) mem = Object.assign(mem, JSON.parse(m)); } catch (e) {}
+  for (const s of SECTIONS) {
+    V[s] = fresh(s);
+    const d = await Store.get("draft_" + s);
+    if (d) { try { const o = JSON.parse(d); if (o && typeof o === "object") { V[s] = Object.assign(fresh(s), o); draft[s] = true; } } catch (e) {} }
+  }
+  const p = await Store.get("pending"); try { pending = p ? JSON.parse(p) : []; } catch (e) { pending = []; }
+  $("nav").style.display = "flex"; $("todayBar").style.display = "flex";
+  render();
+}
+start();
+</script>
+</body>
+</html>
