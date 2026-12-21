@@ -28,7 +28,7 @@ window.KPB_I18N = {
     offlineSaved: "Internet yo'q — yozuv saqlab qo'yildi, aloqa tiklanganda yuboring",
     noNet: "Internet bilan aloqa yo'q", badResp: "Server javobi noto'g'ri", error: "Xatolik",
     openInTg: "Telegram ichida oching", openInTgSub: "Bu sahifa faqat Telegram'dagi bot orqali ishlaydi.",
-    noAccess: "Ruxsat yo'q", noAccessSub: "Adminga quyidagi raqamni yuboring — u sizni ro'yxatga qo'shadi.",
+    noAccess: "Ruxsat yo'q", noAccessSent: "So'rovingiz adminga yuborildi. Ruxsat berilgach, formani qayta oching. ID raqamingiz:", copyId: "ID ni nusxalash", copied: "Nusxalandi", yourId: "Sizning Telegram ID: {0}", noAccessSub: "Adminga quyidagi raqamni yuboring — u sizni ro'yxatga qo'shadi.",
     ldSteps: ["Ulanmoqda…", "Ma'lumotlar yuklanmoqda…", "Deyarli tayyor…"], welcome: "Xush kelibsiz, {0}!", quoteHead: "Kun shiori", quotes: ["Har bir to'g'ri yozuv — aniq hisob", "Bugungi mehnat — ertangi natija", "Tartib bor joyda baraka bor", "Kichik qadamlar katta natijaga olib boradi", "Aniq hisob — ishonchli biznes", "Birga ishlasak, ko'proq ulguramiz", "Siz bilan Kesh Plast yanada kuchli", "Har bir xodim — korxonaning tayanchi", "Yangi kun — yangi imkoniyat", "Bugun ham omadli kun bo'lsin!", "Sifatli mahsulot — mamnun mijoz", "Har kuni bir oz yaxshiroq"], updating: "yangilanmoqda…", x2Hint: "Almashtirishda ikkinchi summa doim teskari yo'nalishda yoziladi", refresh: "yangilash", notUpdated: "yangilanmadi", notUpdatedLong: "Ma'lumot yangilanmadi — oxirgi saqlangan qoldiq ko'rsatilgan. Internetni tekshiring.", loadFail: "Yuklab bo'lmadi", retry: "Qayta urinish", language: "Til", close: "Yopish", del: "O'chirish",
   },
   ru: {
@@ -57,7 +57,7 @@ window.KPB_I18N = {
     offlineSaved: "Нет интернета — запись сохранена, отправьте её, когда связь появится",
     noNet: "Нет связи с интернетом", badResp: "Неверный ответ сервера", error: "Ошибка",
     openInTg: "Откройте в Telegram", openInTgSub: "Эта страница работает только через бота в Telegram.",
-    noAccess: "Нет доступа", noAccessSub: "Отправьте администратору номер ниже — он добавит вас в список.",
+    noAccess: "Нет доступа", noAccessSent: "Ваш запрос отправлен администратору. Откройте форму снова после одобрения. Ваш ID:", copyId: "Скопировать ID", copied: "Скопировано", yourId: "Ваш Telegram ID: {0}", noAccessSub: "Отправьте администратору номер ниже — он добавит вас в список.",
     ldSteps: ["Подключение…", "Загрузка данных…", "Почти готово…"], welcome: "Добро пожаловать, {0}!", quoteHead: "Девиз дня", quotes: ["Каждая точная запись — точный учёт", "Сегодняшний труд — завтрашний результат", "Где порядок, там и успех", "Маленькие шаги ведут к большим результатам", "Точный учёт — надёжный бизнес", "Вместе мы успеваем больше", "С вами Kesh Plast ещё сильнее", "Каждый сотрудник — опора компании", "Новый день — новые возможности", "Пусть сегодня будет удачный день!", "Качественный продукт — довольный клиент", "Каждый день — чуть лучше"], updating: "обновляется…", x2Hint: "При обмене вторая сумма всегда в обратную сторону", refresh: "обновить", notUpdated: "не обновлено", notUpdatedLong: "Данные не обновились — показан последний сохранённый остаток. Проверьте интернет.", loadFail: "Не удалось загрузить", retry: "Повторить", language: "Язык", close: "Закрыть", del: "Удалить",
   },
 };

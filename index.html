@@ -104,6 +104,7 @@ input{font:inherit;color:inherit}
 .spl .bar{width:150px;height:4px;border-radius:2px;background:var(--soft);overflow:hidden;margin-top:6px}
 .spl .bar i{display:block;width:0;height:100%;border-radius:2px;background:var(--accent);transition:width .25s linear}
 .spl .pc{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
+.spl .sid{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:var(--hint);user-select:all}
 .spl .st{font-size:13px;color:var(--hint);min-height:18px}
 .spl .st.in{animation:fi .35s ease-out}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .spl .qt{position:absolute;top:0;left:0;right:0;padding:44px 22px 0;text-align:center;animation:qi .9s ease-out both}
@@ -142,7 +143,7 @@ input{font:inherit;color:inherit}
 </style>
 </head>
 <body>
-<div class="spl" id="spl"><div class="qt" id="splQ" style="display:none"></div><div class="logo" id="splLogo">KP</div><div class="nm" id="splName"></div><div class="pc" id="splPc">0%</div><div class="bar"><i id="splBar"></i></div><div class="st" id="splSt"></div></div>
+<div class="spl" id="spl"><div class="qt" id="splQ" style="display:none"></div><div class="logo" id="splLogo">KP</div><div class="nm" id="splName"></div><div class="pc" id="splPc">0%</div><div class="bar"><i id="splBar"></i></div><div class="st" id="splSt"></div><div class="sid" id="splId"></div></div>
 <div class="hd"><div><b id="co"></b><small id="who">&nbsp;</small></div><div class="av" id="av">··</div></div>
 <div class="sc" id="sc"><div class="skel"></div><div class="skel"></div><div class="skel" style="height:140px"></div></div>
 <div class="mb" id="mb"><button class="btn" id="saveBtn"></button></div>
@@ -900,6 +901,7 @@ async function start() {
   const ck = "kpb_init_" + uid;
   let cached = null; try { cached = JSON.parse(localStorage.getItem(ck) || "null"); } catch (e) {}
   const freshP = api("init");
+  if (!cached && myTgId()) $("splId").textContent = t("yourId", myTgId()); // yangi foydalanuvchi ID ni darhol ko'radi
   if (cached) {
     const now = localToday();
     if (cached.today !== now) { cached.today = now; cached.log = []; }
@@ -917,7 +919,19 @@ async function start() {
   await setup();
 }
 function localToday() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function denied(e) { fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("noAccess")}</div><div class="center muted">${t("noAccessSub")}</div><div class="center" style="font-size:24px;font-weight:600;margin:14px 0;user-select:all">${esc(e.extra && e.extra.id)}</div><div class="center muted">${esc(e.extra && e.extra.name)}</div>`); }
+function denied(e) {
+  const id = (e.extra && e.extra.id) || myTgId();
+  fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("noAccess")}</div><div class="center muted">${e.extra && e.extra.requested ? t("noAccessSent") : t("noAccessSub")}</div><div class="center" style="font-size:24px;font-weight:600;margin:14px 0;user-select:all">${esc(id)}</div><div class="center muted">${esc(e.extra && e.extra.name)}</div><button class="btn" id="cpId" style="margin-top:16px"><i class="ti ti-copy"></i> ${t("copyId")}</button>`);
+  $("cpId").onclick = () => copyText(String(id));
+}
+// Telegram ID ni ilovaning o'zi biladi — serverni kutmasdan ko'rsatish mumkin
+const myTgId = () => (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "";
+function copyText(x) {
+  const done = () => { hap("n", "success"); toast(t("copied")); };
+  try { if (navigator.clipboard) return navigator.clipboard.writeText(x).then(done, () => fallbackCopy(x, done)); } catch (e) {}
+  fallbackCopy(x, done);
+}
+function fallbackCopy(x, done) { const a = document.createElement("textarea"); a.value = x; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) {} a.remove(); }
 function paintUser() {
   $("who").textContent = D.user.name;
   $("av").textContent = D.user.name.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
