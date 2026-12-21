@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261221g"></script>
-<script src="i18n.js?v=20261221g"></script>
+<script src="config.js?v=20261221i"></script>
+<script src="i18n.js?v=20261221i"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -123,7 +123,7 @@ input{font:inherit;color:inherit}
 .vch span{padding:6px 11px;border-radius:14px;background:var(--soft);font-size:13px;cursor:pointer}
 .vch.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.vch.hs::-webkit-scrollbar{display:none}.vch.hs span{white-space:nowrap}
 .vch span.on{background:var(--accent);color:var(--onaccent)}
-.vdates{display:flex;align-items:center;gap:8px;padding:8px 12px}.vdates input{flex:1;border:none;background:var(--soft);border-radius:8px;height:36px;padding:0 8px;color:var(--text);cursor:pointer}
+.vdates{display:flex;align-items:center;gap:8px;padding:8px 12px}
 .vtools{display:flex;gap:8px;margin-bottom:10px}
 .vsearch{flex:1;display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:0 10px;height:40px;color:var(--hint)}
 .vsearch input{flex:1;border:none;outline:none;background:none;font-size:15px;color:var(--text)}
@@ -149,6 +149,10 @@ input{font:inherit;color:inherit}
 .vr.sub{padding:4px 14px 4px 24px;border-top:none}.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 8px}.m3>div{background:var(--soft);border-radius:8px;padding:5px 8px;text-align:center}.m3 small{display:block;font-size:11px;color:var(--hint)}.m3 b{font-size:13px}
 .cheap{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--okbg);color:var(--ok);margin-left:4px}
 .vempty{padding:16px;text-align:center;color:var(--hint)}
+.dfield{flex:1;position:relative;display:flex;align-items:center;background:var(--soft);border-radius:8px;height:38px;padding:0 8px}
+.dfield .dtext{flex:1;min-width:0;border:none;outline:none;background:none;font-size:14px;color:var(--text);letter-spacing:.3px}
+.dfield .dtext.bad{color:var(--danger)}.dfield .ti-calendar{color:var(--accent);font-size:18px;cursor:pointer;padding-left:4px}
+.dfield .dhid{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
 .shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -611,7 +615,7 @@ document.addEventListener("click", e => {
 
 // ---------- Ko'rish (faqat o'qish): yozuvlar, qarzlar, qoldiq ----------
 let VIEW = false;
-const VW = { dside: "cust", an: "sales", unit: "sum", anPer: "month", pm: "", mode: "rows", sec: "kassa", per: "week", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
+const VW = { dside: "cust", an: "sales", unit: "sum", anPer: "month", pper: "", pfrom: "", pto: "", mode: "rows", sec: "kassa", per: "week", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
 const VIEW_SHOW_STEP = 100, FILTER_MAX_VALUES = 60;
 function addDays(s, n) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function vRange() {
@@ -726,7 +730,7 @@ function renderView() {
   if (VW.mode === "rows" || VW.mode === "bal") {
     if (VW.mode === "rows") h += vSeg("sec", SECTIONS.map(s => [s, TITLE(s)]), VW.sec);
     h += `<div class="vch">${[["today", t("vToday")], ["week", t("vWeek")], ["month", t("vMonth")], ["all", t("vAll")], ["custom", t("vCustom")]].map(([p, l]) => `<span data-per="${p}" class="${VW.per === p ? "on" : ""}">${l}</span>`).join("")}</div>`;
-    if (VW.per === "custom") h += `<div class="card vdates"><input type="date" data-vd="from" value="${VW.from}" max="${D.today}"><span>—</span><input type="date" data-vd="to" value="${VW.to}" max="${D.today}"></div>`;
+    if (VW.per === "custom") h += dateRange("rows", VW.from, VW.to);
   }
   if (VW.loading) h += `<div class="vload"><i class="ti ti-loader-2 spin"></i> ${t("vLoading")}</div>`;
   else if (VW.err) h += `<div class="card" style="padding:14px">${esc(VW.err)} <b class="vlink" data-vretry="1">${t("retry")}</b></div>`;
@@ -772,6 +776,27 @@ function vBalHtml() {
   h += `<div class="card">${keys.map(dt => { const o = days[dt], net = o.iu - o.ou; return `<div class="vr" data-day="${dt}"><div class="vt"><div>${dmy(dt)}</div><small>${t("vDayLine", fmt(o.iu), fmt(o.ou), o.n)}${o.id || o.od ? ` · $ +${fmt(o.id)} / −${fmt(o.od)}` : ""}</small></div><b class="${net >= 0 ? "vin" : "vout"}">${net >= 0 ? "+" : ""}${fmt(net)}</b></div>`; }).join("")}</div>`;
   return h;
 }
+// Sana oralig'i maydoni: bosilganda kalendar ochiladi; qo'lda faqat raqam yoziladi, "/" o'zi qo'yiladi (kk/oo/yyyy)
+const ymd2dmy = v => v ? v.slice(8, 10) + "/" + v.slice(5, 7) + "/" + v.slice(0, 4) : "";
+function maskDate(raw) { const d = raw.replace(/\D/g, "").slice(0, 8); return d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
+function dmy2ymd(v) { const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!m) return ""; const r = m[3] + "-" + m[2] + "-" + m[1], dt = new Date(r + "T12:00:00"); return isNaN(dt) || dt.getDate() !== +m[1] ? "" : r; }
+function dateRange(id, from, to) {
+  const f = k => `<div class="dfield"><input class="dtext" data-dr="${id}" data-k="${k}" inputmode="numeric" placeholder="${t("datePh")}" value="${ymd2dmy(k === "from" ? from : to)}"><i class="ti ti-calendar"></i><input type="date" class="dhid" data-drh="${id}" data-k="${k}" value="${k === "from" ? from : to}" max="${D.today}" tabindex="-1"></div>`;
+  return `<div class="card vdates">${f("from")}<span>—</span>${f("to")}</div>`;
+}
+// onSet(id, key, ymd) — to'g'ri sana kiritilganda chaqiriladi
+function bindDateRange(root, onSet) {
+  root.querySelectorAll(".dfield").forEach(w => {
+    const tx = w.querySelector(".dtext"), hid = w.querySelector(".dhid"), id = tx.dataset.dr, k = tx.dataset.k;
+    const pick = () => { try { hid.showPicker && hid.showPicker(); } catch (e) {} };
+    w.querySelector(".ti-calendar").onclick = pick;
+    tx.onclick = pick;
+    tx.oninput = () => { const pos = tx.value.length; tx.value = maskDate(tx.value); const v = dmy2ymd(tx.value); tx.classList.toggle("bad", tx.value.length === 10 && !v); if (v) onSet(id, k, v > D.today ? D.today : v); };
+    hid.onchange = () => { if (hid.value) onSet(id, k, hid.value); };
+  });
+}
+function orderRange(o, a, b) { if (o[a] && o[b] && o[a] > o[b]) [o[a], o[b]] = [o[b], o[a]]; }
+
 // ---------- Tahlil: savdo, mahsulot, xarajat, xomashyo narxi, foyda (telefondagi yozuvlardan) ----------
 const AN_NEEDS = { sales: ["sotuv"], items: ["sotuv"], exp: ["kassa"], raw: ["kirim"], profit: ["sotuv", "kirim", "kassa"] };
 const ym = d => String(d).slice(0, 7);
@@ -871,25 +896,28 @@ function anRaw() {
 // Foyda: savdo − xomashyo tannarxi − xarajatlar.
 // Xomashyo tannarxi = oyda sotilgan kg × (oy oxirigacha jami xomashyo summasi ÷ oy oxirigacha jami sotilgan kg),
 // ya'ni hozirgacha bo'lgan o'rtacha sarf va o'rtacha narx bo'yicha. Xomashyo — profit.rawStatuses dagi statuslar.
-function profitCalc(m) {
-  const end = m + "-31", rs = new Set(D.settings.rawStatuses || []);
+function profitRange() {
+  const td = D.today, m = td.slice(0, 7);
+  if (VW.pper === "prev") { const [y, mo] = m.split("-").map(Number), py = mo === 1 ? y - 1 : y, pm = mo === 1 ? 12 : mo - 1, p = py + "-" + String(pm).padStart(2, "0"); return [p + "-01", p + "-" + String(new Date(py, pm, 0).getDate()).padStart(2, "0")]; }
+  if (VW.pper === "custom") return [VW.pfrom || m + "-01", VW.pto || td];
+  return [m + "-01", td];
+}
+function profitCalc() {
+  const [from, to] = profitRange(), rs = new Set(D.settings.rawStatuses || []), inR = d => d >= from && d <= to;
   const S = salesRows(), K = kirimRows().filter(r => !rs.size || rs.has(r.status)), E = expenseRows();
-  const upS = S.filter(r => r.d <= end), upK = K.filter(r => r.d <= end);
+  const upS = S.filter(r => r.d <= to), upK = K.filter(r => r.d <= to);
   const soldKgAll = upS.reduce((a, r) => a + r.kg, 0), rawKgAll = upK.reduce((a, r) => a + r.kg, 0), rawSumAll = upK.reduce((a, r) => a + r.sum, 0);
   const costKg = soldKgAll > 0 ? rawSumAll / soldKgAll : 0;
-  const mS = S.filter(r => ym(r.d) === m), mE = E.filter(r => ym(r.d) === m), mK = K.filter(r => ym(r.d) === m);
+  const mS = S.filter(r => inR(r.d)), mE = E.filter(r => inR(r.d));
   const sales = mS.reduce((a, r) => a + r.sum, 0), soldKg = mS.reduce((a, r) => a + r.kg, 0), raw = soldKg * costKg, exp = mE.reduce((a, r) => a + r.sum, 0);
-  return { m, mS, mE, mK, sales, soldKg, raw, exp, profit: sales - raw - exp, costKg, norm: soldKgAll > 0 ? rawKgAll / soldKgAll : 0, avgPrice: rawKgAll > 0 ? rawSumAll / rawKgAll : 0 };
+  return { from, to, mS, mE, sales, soldKg, raw, exp, profit: sales - raw - exp, costKg, norm: soldKgAll > 0 ? rawKgAll / soldKgAll : 0, avgPrice: rawKgAll > 0 ? rawSumAll / rawKgAll : 0 };
 }
 function anProfit() {
-  // Ma'lumot bor hamma oylar (sotuv yoki kassa), yangisidan eskisiga
-  const seen = new Set(); salesRows().forEach(r => seen.add(ym(r.d))); expenseRows().forEach(r => seen.add(ym(r.d)));
-  const ms = [...seen].filter(x => /^\d{4}-\d{2}$/.test(x) && x <= ym(D.today)).sort().reverse();
-  if (!ms.length) return `<div class="card vempty">${t("notFound")}</div>`;
-  if (!VW.pm || !ms.includes(VW.pm)) VW.pm = ms[0];
-  const P = profitCalc(VW.pm), go = `<i class="ti ti-chevron-right" style="color:var(--hint)"></i>`;
-  let h = `<div class="vch hs">${ms.map(x => `<span data-pm="${x}" class="${x === P.m ? "on" : ""}">${monName(x)} ${x.slice(2, 4)}</span>`).join("")}</div>`;
-  h += `<div class="card acard"><small>${t("anProfitHint")}</small>
+  if (!VW.pper) VW.pper = "cur";
+  const P = profitCalc(), go = `<i class="ti ti-chevron-right" style="color:var(--hint)"></i>`;
+  let h = `<div class="vch">${[["cur", t("pCur")], ["prev", t("pPrev")], ["custom", t("pCustom")]].map(([v, l]) => `<span data-pper="${v}" class="${VW.pper === v ? "on" : ""}">${l}</span>`).join("")}</div>`;
+  if (VW.pper === "custom") h += dateRange("profit", P.from, P.to);
+  h += `<div class="card acard"><small>${dmy(P.from)} – ${dmy(P.to)} · ${t("anProfitHint")}</small>
     <div class="arow pd" data-pd="sales"><span>${t("anSales")}</span><b>${fmt(P.sales)}</b>${go}</div>
     <div class="arow pd" data-pd="raw"><span>− ${t("anRaw")}</span><b class="vout">${fmt(-Math.round(P.raw))}</b>${go}</div>
     <div class="arow pd" data-pd="exp"><span>− ${t("anExpenses")}</span><b class="vout">${fmt(-P.exp)}</b>${go}</div>
@@ -899,21 +927,19 @@ function anProfit() {
 }
 // Foyda qatorini bosganda: umumiy taqsimot (kunlarsiz)
 function profitDetail(kind) {
-  const P = profitCalc(VW.pm), row = (l, a, b) => `<div class="it vkv"><span><span>${esc(l)}</span>${a ? `<small class="lt">${a}</small>` : ""}</span><b>${b}</b></div>`;
+  const P = profitCalc(), per = " · " + dmy(P.from) + " – " + dmy(P.to), row = (l, a, b) => `<div class="it vkv"><span><span>${esc(l)}</span>${a ? `<small class="lt">${a}</small>` : ""}</span><b>${b}</b></div>`;
   const group = (rows, key) => { const o = {}; rows.forEach(r => { const g = o[r[key]] || (o[r[key]] = { kg: 0, sum: 0 }); g.kg += r.kg || 0; g.sum += r.sum; }); return Object.keys(o).sort((a, b) => o[b].sum - o[a].sum).map(k => [k, o[k]]); };
   let title, html = "";
   if (kind === "sales") {
-    title = t("anSales") + " · " + monName(P.m);
+    title = t("anSales") + per;
     html = group(P.mS, "item").map(([k, g]) => row(k, fmt(Math.round(g.kg)) + " kg", fmt(g.sum))).join("");
     html += row(t("anTotal"), fmt(Math.round(P.soldKg)) + " kg", fmt(P.sales));
   } else if (kind === "raw") {
-    title = t("anRaw") + " · " + monName(P.m);
+    title = t("anRaw") + per;
     html = row(t("anSoldKg"), "", fmt(Math.round(P.soldKg)) + " kg") + row(t("anNorm"), t("anNormHint"), String(Math.round(P.norm * 1000) / 1000).replace(".", ",") + " kg") +
       row(t("anAvgRawPrice"), "", fmt(Math.round(P.avgPrice))) + row(t("anCostKg"), "", fmt(Math.round(P.costKg))) + row(t("anRaw"), "", fmt(Math.round(P.raw)));
-    const bought = group(P.mK, "item");
-    if (bought.length) html += `<div class="gl">${t("anBoughtMonth")}</div>` + bought.map(([k, g]) => row(k, fmt(Math.round(g.kg)) + " kg", fmt(g.sum))).join("");
   } else {
-    title = t("anExpenses") + " · " + monName(P.m);
+    title = t("anExpenses") + per;
     const names = {}; D.lists.codeGroups.forEach(g => g.items.forEach(x => names[x.code] = x.name));
     group(P.mE, "group").forEach(([g, v]) => {
       html += `<div class="gl">${esc(lab(g))} · ${fmt(v.sum)}</div>`;
@@ -971,8 +997,11 @@ function vBind() {
   const sc = $("sc");
   sc.querySelectorAll("[data-vs]").forEach(g => g.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { VW[g.dataset.vs] = b.dataset.v; VW.f = {}; VW.q = ""; VW.show = VIEW_SHOW_STEP; hap("sel"); vRefresh(); }));
   sc.querySelectorAll("[data-per]").forEach(b => b.onclick = () => { VW.per = b.dataset.per; if (VW.per === "custom" && !VW.from) { VW.from = D.today.slice(0, 8) + "01"; VW.to = D.today; } VW.show = VIEW_SHOW_STEP; hap("sel"); vRefresh(); });
-  sc.querySelectorAll("[data-vd]").forEach(i => i.onchange = () => { VW[i.dataset.vd] = i.value; if (VW.from && VW.to && VW.from > VW.to) [VW.from, VW.to] = [VW.to, VW.from]; vRefresh(); });
-  sc.querySelectorAll("[data-vd]").forEach(i => i.onclick = () => { try { i.showPicker && i.showPicker(); } catch (e) {} });
+  bindDateRange(sc, (id, k, v) => {
+    if (id === "rows") { VW[k] = v; orderRange(VW, "from", "to"); }
+    else { VW[k === "from" ? "pfrom" : "pto"] = v; orderRange(VW, "pfrom", "pto"); }
+    VW.show = VIEW_SHOW_STEP; renderView();
+  });
   const q = sc.querySelector("[data-vq]"); if (q) q.oninput = () => { VW.q = q.value; VW.show = VIEW_SHOW_STEP; clearTimeout(vqT); vqT = setTimeout(() => { renderView(); const n = $("sc").querySelector("[data-vq]"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
   const dq = sc.querySelector("[data-vdq]"); if (dq) dq.oninput = () => { VW.dq = dq.value; clearTimeout(vqT); vqT = setTimeout(() => { renderView(); const n = $("sc").querySelector("[data-vdq]"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
   const fb = sc.querySelector("[data-vf]"); if (fb) fb.onclick = vOpenFilters;
@@ -985,7 +1014,7 @@ function vBind() {
   sc.querySelectorAll("[data-an]").forEach(b => b.onclick = () => { VW.an = b.dataset.an; hap("sel"); vLoadAnalysis(); });
   sc.querySelectorAll("[data-anper]").forEach(b => b.onclick = () => { VW.anPer = b.dataset.anper; hap("sel"); renderView(); });
   sc.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => { VW.unit = b.dataset.unit; hap("sel"); renderView(); });
-  sc.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { VW.pm = b.dataset.pm; hap("sel"); renderView(); });
+  sc.querySelectorAll("[data-pper]").forEach(b => b.onclick = () => { VW.pper = b.dataset.pper; if (VW.pper === "custom" && !VW.pfrom) { VW.pfrom = D.today.slice(0, 8) + "01"; VW.pto = D.today; } hap("sel"); renderView(); });
   sc.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => { hap("sel"); profitDetail(b.dataset.pd); });
 }
 let vqT = null;
