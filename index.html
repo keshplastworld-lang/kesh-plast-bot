@@ -510,7 +510,7 @@ function setBusy(on) {
   else { $("saveBtn").classList.toggle("busy", on); $("saveBtn").innerHTML = on ? `<i class="ti ti-loader-2"></i> ${t("saving")}` : (isNeg() ? t("saveReturn") : t("save")); }
 }
 function applyEntry(sec, req, entry) {
-  changedLocal = true;
+  changedLocal = true; VW.data = {}; VW.hist = {}; // yangi yozuvdan keyin ko'rish ma'lumoti qayta olinadi
   D.log = D.log.filter(e => e.clientId !== entry.clientId); D.log.unshift(entry);
   if (sec === "kassa" && entry.delta && entry.status === "yozildi") { D.balance.uzs += entry.delta.uzs; D.balance.usd += entry.delta.usd; if (req.data.date > D.balance.date) D.balance.date = req.data.date; }
   if (sec !== "kassa") req.data.items.forEach(it => { D.lastPrices[sec][req.data.party + "|" + it.item] = it.price; });
@@ -540,7 +540,7 @@ function closeFull() { screen = "form"; $("full").style.display = "none"; backBt
 function clearForm(sec) { clearDraft(sec); V[sec] = fresh(sec); render(); }
 
 async function doUndo(clientId) {
-  changedLocal = true;
+  changedLocal = true; VW.data = {}; VW.hist = {};
   try {
     const before = D.log.find(e => e.clientId === clientId);
     const r = await api("undo", { clientId });
@@ -587,7 +587,7 @@ document.addEventListener("click", e => {
 
 // ---------- Ko'rish (faqat o'qish): yozuvlar, qarzlar, qoldiq ----------
 let VIEW = false;
-const VW = { mode: "rows", sec: "kassa", per: "month", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
+const VW = { hist: {}, mode: "rows", sec: "kassa", per: "month", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
 const VIEW_SHOW_STEP = 100, FILTER_MAX_VALUES = 60;
 function addDays(s, n) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function vRange() {
@@ -607,11 +607,22 @@ async function vLoad(force) {
   catch (e) { VW.err = e.message; }
   VW.loading = false; if (VIEW) renderView();
 }
-async function vLoadDebts(force) {
-  if (VW.debts && !force) return;
-  VW.loading = true; VW.err = ""; renderView();
-  try { VW.debts = (await api("debts")).debts; } catch (e) { VW.err = e.message; }
-  VW.loading = false; if (VIEW) renderView();
+// Qarzlar ro'yxati forma ochilganda kelgan ma'lumotdan tuziladi — serverga alohida so'rov yo'q, darhol chiqadi
+function vLoadDebts() { vBuildDebts(); renderView(); }
+function vBuildDebts() {
+  const lp = D.lastPay || {}, g = D.lists.codeGroups.find(x => x.group === D.settings.customerGroup);
+  VW.debts = (g ? g.items : []).map(x => ({ code: x.code, name: x.name, debt: Math.round(D.debts[x.code] || 0), last: lp[x.code] || "" })).sort((a, b) => b.debt - a.debt);
+}
+// Joriy oyning yozuvlari forma ochilgandan keyin orqada oldindan yuklab qo'yiladi
+let vPrefetched = false;
+async function vPrefetch() {
+  if (vPrefetched) return; vPrefetched = true;
+  const from = D.today.slice(0, 8) + "01", to = D.today;
+  for (const sec of SECTIONS) {
+    const k = sec + "|" + from + "|" + to;
+    if (VW.data[k]) continue;
+    try { VW.data[k] = await api("view", { section: sec, from, to }); if (VIEW) renderView(); } catch (e) { return; }
+  }
 }
 const num0 = x => typeof x === "number" ? x : (parseFloat(String(x).replace(/\s/g, "").replace(",", ".")) || 0);
 // Filtr qilsa bo'ladigan ustunlar: matnli, takrorlanadigan qiymatlari ko'p bo'lmaganlar (sana va raqamlar emas)
@@ -695,7 +706,7 @@ function vRowsHtml() {
 }
 let vFilterColsCache = [];
 function vDebtsHtml() {
-  if (!VW.debts) return "";
+  if (!VW.debts) vBuildDebts();
   const list = VW.debts.filter(x => !VW.dq || hit(x.name + " " + x.code, VW.dq)), pos = list.filter(x => x.debt > 0);
   let h = `<div class="vtools"><div class="vsearch"><i class="ti ti-search"></i><input data-vdq="1" placeholder="${t("customer")}" value="${esc(VW.dq)}"></div></div>`;
   h += `<div class="vtot"><div><small>${t("vTotalDebt")}</small><b>${fmt(pos.reduce((a, x) => a + x.debt, 0))} ${t("som")}</b></div><div><small>${t("vDebtors")}</small><b>${pos.length}</b></div></div>`;
@@ -733,7 +744,7 @@ async function vOpenHistory(code) {
   const x = (VW.debts || []).find(z => z.code === code); if (!x) return;
   vSheet(x.name + " — " + code, `<div class="vload"><i class="ti ti-loader-2 spin"></i> ${t("vLoading")}</div>`);
   try {
-    const [k, s] = await Promise.all([api("view", { section: "kassa", code }), api("view", { section: "sotuv", code })]);
+    const hres = VW.hist[code] || (VW.hist[code] = await api("history", { code })), k = hres.kassa, s = hres.sotuv; // bitta so'rov, keyin eslab qolinadi
     const ev = [];
     k.rows.forEach(r => { const F = k.fields, p = num0(r[F.inUzs + 1]) - num0(r[F.outUzs + 1]), u = num0(r[F.inUsd + 1]) - num0(r[F.outUsd + 1]); ev.push({ d: r[F.date + 1], l: t("vPay") + (r[F.note + 1] ? " · " + r[F.note + 1] : ""), a: (p ? fmt(p) : "") + (u ? (p ? " / " : "") + "$" + fmt(u) : ""), c: "vin" }); });
     s.rows.forEach(r => { const F = s.fields, neg = String(r[F.type + 1]) === D.settings.values.ret; ev.push({ d: r[F.date + 1], l: (neg ? lab(D.settings.values.ret) : lab(D.settings.values.sale)) + " · " + r[F.item + 1], a: (neg ? "−" : "") + fmt(num0(r[F.amount + 1])), c: neg ? "vin" : "vout" }); });
@@ -760,7 +771,7 @@ function vBind() {
 }
 let vqT = null;
 function vRefresh(force) {
-  if (VW.mode === "debts") return vLoadDebts(force);
+  if (VW.mode === "debts") return vLoadDebts();
   if (VW.mode === "bal") { const k = VW.sec; VW.sec = "kassa"; const p = vLoad(force); VW.sec = k; renderView(); return p; }
   renderView(); return vLoad(force);
 }
@@ -844,7 +855,7 @@ async function start() {
     D = cached; stale = 1; await setup();
     const applyFresh = d => {
       if (changedLocal) { changedLocal = false; return api("init").then(applyFresh); } // orada yozuv bo'ldi — yangisini qayta olamiz
-      D = d; stale = 0; saveQuotes(d); try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) {}
+      D = d; stale = 0; saveQuotes(d); VW.debts = null; VW.hist = {}; vPrefetched = false; setTimeout(vPrefetch, 300); try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) {}
       paintUser();
       SECTIONS.forEach(s => { if (!isDirty(s) && !draft[s]) V[s] = fresh(s); });
       const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(1);
@@ -857,7 +868,7 @@ async function start() {
     return;
   }
   try {
-    D = await freshP; saveQuotes(D); try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
+    D = await freshP; saveQuotes(D); setTimeout(vPrefetch, 300); try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
   } catch (e) {
     if (e.code === "NOT_ALLOWED") { denied(e); return; }
     fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("loadFail")}</div><div class="center muted">${esc(e.message)}</div><button class="btn" style="margin-top:16px" onclick="location.reload()">${t("retry")}</button>`); return;
