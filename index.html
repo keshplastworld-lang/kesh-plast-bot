@@ -89,6 +89,9 @@ input{font:inherit;color:inherit}
 .center{text-align:center}.muted{color:var(--sub);font-size:14px}
 .banner{display:flex;gap:8px;align-items:center;background:var(--warnbg);color:var(--warn);font-size:13px;padding:9px 12px;border-radius:12px;margin:8px 0 10px}
 .banner b{margin-left:auto;cursor:pointer;color:var(--link);white-space:nowrap}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.bal.old b{opacity:.45}
+[data-dt]{cursor:pointer}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
 .shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -199,7 +202,7 @@ function chips(k, opts) { return `<div class="chips" data-k="${k}">${opts.map(o 
 function pick(k, ic, l, ph, val, first) { return `<div class="row${first ? " first" : ""}${bad[k] ? " bad" : ""}" data-pick="${k}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><span class="rv${val ? " set" : ""}">${esc(val || ph)}</span><i class="ti ti-chevron-right" style="color:var(--hint)"></i></div>`; }
 function txt(k, ic, l, ph, numeric, val) { return `<div class="row${bad[k] ? " bad" : ""}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><input data-in="${k}" ${numeric ? 'inputmode="decimal" data-num="1"' : 'enterkeyhint="next"'} placeholder="${ph}" value="${esc(val)}" maxlength="200"></div>`; }
 function dateWarn() { const diff = Math.round((new Date(D.today) - new Date(V[tab].date)) / 864e5); if (diff < 0) return warn(t("wFuture")); if (diff > D.settings.dateWarnDays) return warn(t("wOld", diff)); return ""; }
-const dateRow = () => `<div class="row first"><div class="ic"><i class="ti ti-calendar"></i></div><span class="rl">${t("date")}</span><input type="date" data-in="date" max="${D.today}" value="${V[tab].date}"></div><div id="dw">${dateWarn()}</div>`;
+const dateRow = () => `<div class="row first" data-dt="1"><div class="ic"><i class="ti ti-calendar"></i></div><span class="rl">${t("date")}</span><input type="date" data-in="date" max="${D.today}" value="${V[tab].date}"></div><div id="dw">${dateWarn()}</div>`;
 
 function kassaWarn() {
   const v = V.kassa, c2 = v.cur === "UZS" ? "USD" : "UZS", out = { UZS: 0, USD: 0 }; let h = "";
@@ -247,7 +250,7 @@ function render(keepScroll) {
   let h = pending.length ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
   h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? `<small><i class="ti ti-device-floppy"></i> ${t("draft")}</small>` : ""}</div><div class="gap"></div>`;
   if (tab === "kassa") {
-    h += `<div class="bal"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt">${t("asOf", dmy(D.balance.date))}</span></div>`;
+    h += `<div class="bal${stale ? " old" : ""}"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt">${stale === 1 ? `<i class="ti ti-refresh spin"></i> ${t("updating")}` : stale === 2 ? `<span style="color:var(--warn)">${t("notUpdated")}</span>` : t("asOf", dmy(D.balance.date))}</span></div>`;
     h += `<div class="pill" data-k="dir"><div data-v="in" class="${v.dir === "in" ? "on" : ""}">${t("in")}</div><div data-v="out" class="${v.dir === "out" ? "on red" : ""}">${t("out")}</div></div>`;
     const c2 = v.cur === "UZS" ? "USD" : "UZS";
     h += `<div class="card"><div class="amt${bad.a1 ? " bad" : ""}${v.dir === "out" ? " neg" : ""}" id="f_a1"><input data-in="a1" data-num="1" inputmode="decimal" placeholder="0" value="${esc(v.a1)}">${chips("cur", [["UZS", t("som")], ["USD", t("dollar")]])}</div>`;
@@ -440,6 +443,7 @@ function setBusy(on) {
   else { $("saveBtn").classList.toggle("busy", on); $("saveBtn").innerHTML = on ? `<i class="ti ti-loader-2"></i> ${t("saving")}` : (isNeg() ? t("saveReturn") : t("save")); }
 }
 function applyEntry(sec, req, entry) {
+  changedLocal = true;
   D.log = D.log.filter(e => e.clientId !== entry.clientId); D.log.unshift(entry);
   if (sec === "kassa" && entry.delta && entry.status === "yozildi") { D.balance.uzs += entry.delta.uzs; D.balance.usd += entry.delta.usd; if (req.data.date > D.balance.date) D.balance.date = req.data.date; }
   if (sec !== "kassa") req.data.items.forEach(it => { D.lastPrices[sec][req.data.party + "|" + it.item] = it.price; });
@@ -469,6 +473,7 @@ function closeFull() { screen = "form"; $("full").style.display = "none"; backBt
 function clearForm(sec) { clearDraft(sec); V[sec] = fresh(sec); render(); }
 
 async function doUndo(clientId) {
+  changedLocal = true;
   try {
     const before = D.log.find(e => e.clientId === clientId);
     const r = await api("undo", { clientId });
@@ -501,10 +506,18 @@ function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "
 
 $("nav").querySelectorAll("div[data-t]").forEach(n => n.onclick = () => { $("nav").querySelectorAll("div[data-t]").forEach(x => x.classList.remove("on")); n.classList.add("on"); tab = n.dataset.t; bad = {}; hap("sel"); render(); });
 $("saveBtn").onclick = save;
+// Sana: maydon yoki qatorning istalgan joyi bosilsa kalendar ochiladi; raqam bilan yozish ham ishlaydi
+document.addEventListener("click", e => {
+  const row = e.target.closest && e.target.closest("[data-dt]"); if (!row) return;
+  const inp = row.querySelector("input[type=date]"); if (!inp) return;
+  if (e.target !== inp) inp.focus();
+  try { inp.showPicker && inp.showPicker(); } catch (x) {}
+});
 
 // ---------- ishga tushirish ----------
 function fatal(html) { $("sc").innerHTML = `<div class="card" style="padding:20px 16px;margin-top:20px">${html}</div>`; $("nav").style.display = "none"; $("todayBar").style.display = "none"; if (inTg && tg.MainButton) tg.MainButton.hide(); }
 
+let changedLocal = false, stale = 0; // stale: 0 yangi, 1 yangilanmoqda, 2 yangilanmadi
 async function start() {
   $("co").textContent = CFG.companyName || "";
   LANG = pickLang(await Store.get("lang")); applyStatic();
@@ -513,14 +526,45 @@ async function start() {
     try { tg.MainButton.onClick(save); tg.BackButton.onClick(onBack); } catch (e) {}
   }
   if (!inTg) { fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:6px">${t("openInTg")}</div><div class="center muted">${t("openInTgSub")}</div>`); return; }
+  // Oxirgi yuklangan ma'lumot shu qurilmada saqlanadi: forma darhol ochiladi, yangisi orqada keladi
+  const uid = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "x";
+  const ck = "kpb_init_" + uid;
+  let cached = null; try { cached = JSON.parse(localStorage.getItem(ck) || "null"); } catch (e) {}
+  const freshP = api("init");
+  if (cached) {
+    const now = localToday();
+    if (cached.today !== now) { cached.today = now; cached.log = []; }
+    D = cached; stale = 1; await setup();
+    const applyFresh = d => {
+      if (changedLocal) { changedLocal = false; return api("init").then(applyFresh); } // orada yozuv bo'ldi — yangisini qayta olamiz
+      D = d; stale = 0; try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) {}
+      paintUser();
+      SECTIONS.forEach(s => { if (!isDirty(s) && !draft[s]) V[s] = fresh(s); });
+      const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(1);
+    };
+    changedLocal = false;
+    freshP.then(applyFresh).catch(e => {
+      if (e.code === "NOT_ALLOWED") { try { localStorage.removeItem(ck); } catch (x) {} denied(e); return; }
+      stale = 2; render(1); toast(t("notUpdatedLong"));
+    });
+    return;
+  }
   try {
-    D = await api("init");
+    D = await freshP; try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
   } catch (e) {
-    if (e.code === "NOT_ALLOWED") { fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("noAccess")}</div><div class="center muted">${t("noAccessSub")}</div><div class="center" style="font-size:24px;font-weight:600;margin:14px 0;user-select:all">${esc(e.extra && e.extra.id)}</div><div class="center muted">${esc(e.extra && e.extra.name)}</div>`); return; }
+    if (e.code === "NOT_ALLOWED") { denied(e); return; }
     fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("loadFail")}</div><div class="center muted">${esc(e.message)}</div><button class="btn" style="margin-top:16px" onclick="location.reload()">${t("retry")}</button>`); return;
   }
+  await setup();
+}
+function localToday() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function denied(e) { fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("noAccess")}</div><div class="center muted">${t("noAccessSub")}</div><div class="center" style="font-size:24px;font-weight:600;margin:14px 0;user-select:all">${esc(e.extra && e.extra.id)}</div><div class="center muted">${esc(e.extra && e.extra.name)}</div>`); }
+function paintUser() {
   $("who").textContent = D.user.name;
   $("av").textContent = D.user.name.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+}
+async function setup() {
+  paintUser();
   const m = await Store.get("mem"); try { if (m) mem = Object.assign(mem, JSON.parse(m)); } catch (e) {}
   for (const s of SECTIONS) {
     V[s] = fresh(s);

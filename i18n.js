@@ -29,7 +29,7 @@ window.KPB_I18N = {
     noNet: "Internet bilan aloqa yo'q", badResp: "Server javobi noto'g'ri", error: "Xatolik",
     openInTg: "Telegram ichida oching", openInTgSub: "Bu sahifa faqat Telegram'dagi bot orqali ishlaydi.",
     noAccess: "Ruxsat yo'q", noAccessSub: "Adminga quyidagi raqamni yuboring — u sizni ro'yxatga qo'shadi.",
-    loadFail: "Yuklab bo'lmadi", retry: "Qayta urinish", language: "Til", close: "Yopish", del: "O'chirish",
+    updating: "yangilanmoqda…", notUpdated: "yangilanmadi", notUpdatedLong: "Ma'lumot yangilanmadi — oxirgi saqlangan qoldiq ko'rsatilgan. Internetni tekshiring.", loadFail: "Yuklab bo'lmadi", retry: "Qayta urinish", language: "Til", close: "Yopish", del: "O'chirish",
   },
   ru: {
     showLatin: false,
@@ -58,6 +58,6 @@ window.KPB_I18N = {
     noNet: "Нет связи с интернетом", badResp: "Неверный ответ сервера", error: "Ошибка",
     openInTg: "Откройте в Telegram", openInTgSub: "Эта страница работает только через бота в Telegram.",
     noAccess: "Нет доступа", noAccessSub: "Отправьте администратору номер ниже — он добавит вас в список.",
-    loadFail: "Не удалось загрузить", retry: "Повторить", language: "Язык", close: "Закрыть", del: "Удалить",
+    updating: "обновляется…", notUpdated: "не обновлено", notUpdatedLong: "Данные не обновились — показан последний сохранённый остаток. Проверьте интернет.", loadFail: "Не удалось загрузить", retry: "Повторить", language: "Язык", close: "Закрыть", del: "Удалить",
   },
 };
