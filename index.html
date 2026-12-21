@@ -92,6 +92,28 @@ input{font:inherit;color:inherit}
 .spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .bal.old b{opacity:.45}
 [data-dt]{cursor:pointer}
+.spl{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .25s}
+.spl.out{opacity:0;pointer-events:none}
+.spl{overflow:hidden}.spl>*{position:relative;z-index:1}.spl>.qt{position:absolute}
+.spl .gr{position:absolute;z-index:0;bottom:-12px;border-radius:50%;animation:gru linear infinite}
+@keyframes gru{to{transform:translateY(-110vh)}}
+@media (prefers-reduced-motion:reduce){.spl .gr{animation:none;display:none}}
+.spl .logo{width:76px;height:76px;border-radius:22px;background:var(--accent);color:var(--onaccent);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;letter-spacing:.5px;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:lg 1.6s ease-in-out infinite}
+@keyframes lg{50%{transform:scale(1.05)}}
+.spl .nm{font-size:19px;font-weight:600}
+.spl .bar{width:150px;height:4px;border-radius:2px;background:var(--soft);overflow:hidden;margin-top:6px}
+.spl .bar i{display:block;width:0;height:100%;border-radius:2px;background:var(--accent);transition:width .25s linear}
+.spl .pc{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
+.spl .st{font-size:13px;color:var(--hint);min-height:18px}
+.spl .st.in{animation:fi .35s ease-out}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.spl .qt{position:absolute;top:0;left:0;right:0;padding:44px 22px 0;text-align:center;animation:qi .9s ease-out both}
+@keyframes qi{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.spl .qt .mk{font-family:Georgia,"Times New Roman",serif;font-size:54px;line-height:.55;color:var(--accent)}
+.spl .qt .tx{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:21px;line-height:1.35;color:var(--text)}
+.spl .qt .ln{width:34px;height:2px;border-radius:1px;background:var(--accent);margin:12px auto 0}
+.spl .qt.card{padding:0;margin:40px 16px 0;padding:14px 16px;border-radius:16px;background:var(--accent)}
+.spl .qt.card .hd2{font-size:12px;color:var(--onaccent);opacity:.85;margin-bottom:4px}
+.spl .qt.card .tx{font-family:inherit;font-style:normal;font-weight:600;font-size:18px;color:var(--onaccent)}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
 .shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -99,6 +121,7 @@ input{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<div class="spl" id="spl"><div class="qt" id="splQ" style="display:none"></div><div class="logo" id="splLogo">KP</div><div class="nm" id="splName"></div><div class="pc" id="splPc">0%</div><div class="bar"><i id="splBar"></i></div><div class="st" id="splSt"></div></div>
 <div class="hd"><div><b id="co"></b><small id="who">&nbsp;</small></div><div class="av" id="av">··</div></div>
 <div class="sc" id="sc"><div class="skel"></div><div class="skel"></div><div class="skel" style="height:140px"></div></div>
 <div class="mb" id="mb"><button class="btn" id="saveBtn"></button></div>
@@ -515,12 +538,67 @@ document.addEventListener("click", e => {
 });
 
 // ---------- ishga tushirish ----------
-function fatal(html) { $("sc").innerHTML = `<div class="card" style="padding:20px 16px;margin-top:20px">${html}</div>`; $("nav").style.display = "none"; $("todayBar").style.display = "none"; if (inTg && tg.MainButton) tg.MainButton.hide(); }
+function fatal(html) { splashEnd(); $("sc").innerHTML = `<div class="card" style="padding:20px 16px;margin-top:20px">${html}</div>`; $("nav").style.display = "none"; $("todayBar").style.display = "none"; if (inTg && tg.MainButton) tg.MainButton.hide(); }
 
+let splTimer = null;
+function splashStart() {
+  const n = CFG.companyName || "";
+  $("splName").textContent = n;
+  $("splLogo").textContent = n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "··";
+  // Server bitta javob qaytaradi, shuning uchun foiz kutilgan vaqt bo'yicha taxminiy: 90% gacha sekinlashib boradi,
+  // javob kelganda 100% bo'ladi.
+  showQuote(); granules();
+  const steps = (I18N[LANG] && I18N[LANG].ldSteps) || I18N[I18N.DEFAULT].ldSteps, t0 = Date.now();
+  let cur = -1;
+  const show = i => { if (i === cur) return; cur = i; const e = $("splSt"); e.classList.remove("in"); void e.offsetWidth; e.textContent = steps[i]; e.classList.add("in"); };
+  splTimer = setInterval(() => {
+    const pct = Math.floor(90 * (1 - Math.exp(-(Date.now() - t0) / 2500)));
+    splPct(pct);
+    show(Math.min(steps.length - 1, Math.floor((Date.now() - t0) / 1500))); // har ~1,5 soniyada keyingi yozuv
+  }, 100);
+  splPct(0); show(0);
+}
+// Ibora: sozlamadagi ro'yxat (oxirgi kelgan javobdan saqlangan), bo'lmasa i18n dagi standart ro'yxat.
+// Har ochilishda bittasi tasodifiy, ketma-ket takrorlanmaydi.
+// Fon: mahsulot ranglaridagi mayda granulalar sekin ko'tariladi (faqat yuklanish oynasida)
+const GRANULE_COLORS = ["#378ADD", "#7F77DD", "#E24B4A", "#EF9F27", "#3fc1b0", "#D4537E"];
+function granules() {
+  const box = $("spl"), frag = document.createDocumentFragment();
+  for (let i = 0; i < 20; i++) {
+    const d = document.createElement("i"), sz = 3 + Math.random() * 5;
+    d.className = "gr";
+    d.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random() * 96}%;background:${GRANULE_COLORS[i % GRANULE_COLORS.length]};opacity:${(0.3 + Math.random() * 0.35).toFixed(2)};animation-duration:${(8 + Math.random() * 8).toFixed(1)}s;animation-delay:-${(Math.random() * 14).toFixed(1)}s`;
+    frag.appendChild(d);
+  }
+  box.appendChild(frag);
+}
+function showQuote() {
+  let q = null; try { q = JSON.parse(localStorage.getItem("kpb_quotes") || "null"); } catch (e) {}
+  const list = (q && q[LANG] && q[LANG].length ? q[LANG] : (I18N[LANG] && I18N[LANG].quotes) || []);
+  if (!list.length) return;
+  let last = -1; try { last = parseInt(localStorage.getItem("kpb_q_last") || "-1", 10); } catch (e) {}
+  let i = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && i === last) i = (i + 1) % list.length;
+  try { localStorage.setItem("kpb_q_last", String(i)); } catch (e) {}
+  const el = $("splQ"), card = q && q.style === "shior";
+  el.className = "qt" + (card ? " card" : "");
+  el.innerHTML = card ? `<div class="hd2"><i class="ti ti-sparkles"></i> ${esc(t("quoteHead"))}</div><div class="tx">${esc(list[i])}</div>`
+    : `<div class="mk">“</div><div class="tx">${esc(list[i])}</div><div class="ln"></div>`;
+  el.style.display = "block";
+}
+function saveQuotes(d) { try { if (d && d.settings && d.settings.quotes) localStorage.setItem("kpb_quotes", JSON.stringify(d.settings.quotes)); } catch (e) {} }
+function splPct(p) { $("splPc").textContent = p + "%"; $("splBar").style.width = p + "%"; }
+function splashEnd(name) {
+  clearInterval(splTimer); const e = $("spl"); if (!e || e.classList.contains("out")) return;
+  splPct(100);
+  let wait = 250;
+  if (name) { const st = $("splSt"); st.classList.remove("in"); void st.offsetWidth; st.textContent = t("welcome", name.split(/\s+/)[0]); st.classList.add("in"); wait = 900; }
+  setTimeout(() => { e.classList.add("out"); setTimeout(() => e.remove(), 300); }, wait);
+}
 let changedLocal = false, stale = 0; // stale: 0 yangi, 1 yangilanmoqda, 2 yangilanmadi
 async function start() {
   $("co").textContent = CFG.companyName || "";
-  LANG = pickLang(await Store.get("lang")); applyStatic();
+  LANG = pickLang(await Store.get("lang")); applyStatic(); splashStart();
   if (inTg) {
     tg.ready(); tg.expand();
     try { tg.MainButton.onClick(save); tg.BackButton.onClick(onBack); } catch (e) {}
@@ -537,7 +615,7 @@ async function start() {
     D = cached; stale = 1; await setup();
     const applyFresh = d => {
       if (changedLocal) { changedLocal = false; return api("init").then(applyFresh); } // orada yozuv bo'ldi — yangisini qayta olamiz
-      D = d; stale = 0; try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) {}
+      D = d; stale = 0; saveQuotes(d); try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) {}
       paintUser();
       SECTIONS.forEach(s => { if (!isDirty(s) && !draft[s]) V[s] = fresh(s); });
       const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(1);
@@ -550,7 +628,7 @@ async function start() {
     return;
   }
   try {
-    D = await freshP; try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
+    D = await freshP; saveQuotes(D); try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
   } catch (e) {
     if (e.code === "NOT_ALLOWED") { denied(e); return; }
     fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("loadFail")}</div><div class="center muted">${esc(e.message)}</div><button class="btn" style="margin-top:16px" onclick="location.reload()">${t("retry")}</button>`); return;
@@ -565,6 +643,7 @@ function paintUser() {
 }
 async function setup() {
   paintUser();
+  splashEnd(D.user.name);
   const m = await Store.get("mem"); try { if (m) mem = Object.assign(mem, JSON.parse(m)); } catch (e) {}
   for (const s of SECTIONS) {
     V[s] = fresh(s);
