@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261221b"></script>
-<script src="i18n.js?v=20261221b"></script>
+<script src="config.js?v=20261221d"></script>
+<script src="i18n.js?v=20261221d"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -143,7 +143,7 @@ input{font:inherit;color:inherit}
 .abars small{font-size:10px;color:var(--hint);white-space:nowrap}.abars span{font-size:11px;color:var(--hint)}
 .acard{padding:10px 14px}.acard>small{font-size:12px;color:var(--hint)}
 .arow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:.5px solid var(--line);font-size:14px}.arow:first-of-type{border-top:none}
-.arow span{flex:1}.arow.tot{font-size:15px;font-weight:600}
+.arow span{flex:1}.arow.pd{cursor:pointer}.arow.tot{font-size:15px;font-weight:600}
 .ash{height:4px;border-radius:2px;background:var(--soft);margin-top:4px}.ash i{display:block;height:100%;border-radius:2px;background:var(--accent)}
 .vr.sub{padding:4px 14px 4px 24px;border-top:none}.vempty{padding:16px;text-align:center;color:var(--hint)}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
@@ -792,7 +792,7 @@ function expenseRows() {
 // Kirim qatorlari: { d, item, party, kg, price, sum } (qaytarish minus bilan)
 function kirimRows() {
   const a = vAll("kirim"); if (!a) return null; const F = a.fields, out = D.settings.values.out;
-  return a.rows.map(r => { const sg = String(r[F.type + 1]) === out ? -1 : 1; return { d: String(r[F.date + 1]), item: r[F.item + 1], party: r[F.party + 1], kg: sg * num0(r[F.kg + 1]), price: num0(r[F.price + 1]), sum: sg * num0(r[F.amount + 1]), ret: sg < 0 }; });
+  return a.rows.map(r => { const sg = String(r[F.type + 1]) === out ? -1 : 1; return { d: String(r[F.date + 1]), item: r[F.item + 1], party: r[F.party + 1], status: F.status !== undefined ? String(r[F.status + 1]) : "", kg: sg * num0(r[F.kg + 1]), price: num0(r[F.price + 1]), sum: sg * num0(r[F.amount + 1]), ret: sg < 0 }; });
 }
 function anPeriod() { const td = D.today, m = ym(td); if (VW.anPer === "month") return [m + "-01", td]; if (VW.anPer === "3m") return [lastMonths(3)[0] + "-01", td]; if (VW.anPer === "year") return [td.slice(0, 4) + "-01-01", td]; return ["", td]; }
 const inP = (d, [a, b]) => (!a || d >= a) && d <= b;
@@ -846,21 +846,56 @@ function anRaw() {
     return `<div class="card"><div class="vr"><div class="vt"><div><b>${esc(k)}</b></div><small>${lastM ? monName(lastM) + " · " : ""}${t("anAvg")}</small></div><span><b>${fmt(Math.round(a))}</b> ${pctTxt(a, pm, false)}</span></div>${sups.map((s, i) => `<div class="vr sub"><div class="vt"><small>${i === 0 ? "🏷 " : ""}${esc(s)} · ${dmy(o.sup[s].d)}</small></div><small class="${i === 0 ? "vin" : ""}">${fmt(o.sup[s].price)}</small></div>`).join("")}</div>`;
   }).join("");
 }
+// Foyda: savdo − xomashyo tannarxi − xarajatlar.
+// Xomashyo tannarxi = oyda sotilgan kg × (oy oxirigacha jami xomashyo summasi ÷ oy oxirigacha jami sotilgan kg),
+// ya'ni hozirgacha bo'lgan o'rtacha sarf va o'rtacha narx bo'yicha. Xomashyo — profit.rawStatuses dagi statuslar.
+function profitCalc(m) {
+  const end = m + "-31", rs = new Set(D.settings.rawStatuses || []);
+  const S = salesRows(), K = kirimRows().filter(r => !rs.size || rs.has(r.status)), E = expenseRows();
+  const upS = S.filter(r => r.d <= end), upK = K.filter(r => r.d <= end);
+  const soldKgAll = upS.reduce((a, r) => a + r.kg, 0), rawKgAll = upK.reduce((a, r) => a + r.kg, 0), rawSumAll = upK.reduce((a, r) => a + r.sum, 0);
+  const costKg = soldKgAll > 0 ? rawSumAll / soldKgAll : 0;
+  const mS = S.filter(r => ym(r.d) === m), mE = E.filter(r => ym(r.d) === m), mK = K.filter(r => ym(r.d) === m);
+  const sales = mS.reduce((a, r) => a + r.sum, 0), soldKg = mS.reduce((a, r) => a + r.kg, 0), raw = soldKg * costKg, exp = mE.reduce((a, r) => a + r.sum, 0);
+  return { m, mS, mE, mK, sales, soldKg, raw, exp, profit: sales - raw - exp, costKg, norm: soldKgAll > 0 ? rawKgAll / soldKgAll : 0, avgPrice: rawKgAll > 0 ? rawSumAll / rawKgAll : 0 };
+}
 function anProfit() {
   const ms = lastMonths(6); if (!VW.pm || !ms.includes(VW.pm)) VW.pm = ms[5];
-  const m = VW.pm, S = salesRows().filter(r => ym(r.d) === m), K = kirimRows().filter(r => ym(r.d) === m), E = expenseRows().filter(r => ym(r.d) === m);
-  const sales = S.reduce((a, r) => a + r.sum, 0), raw = K.reduce((a, r) => a + r.sum, 0), byG = {}; let exp = 0;
-  E.forEach(r => { byG[r.group] = (byG[r.group] || 0) + r.sum; exp += r.sum; });
-  const profit = sales - raw - exp;
-  let h = `<div class="vch">${ms.map(x => `<span data-pm="${x}" class="${x === m ? "on" : ""}">${monName(x)}</span>`).join("")}</div>`;
+  const P = profitCalc(VW.pm), go = `<i class="ti ti-chevron-right" style="color:var(--hint)"></i>`;
+  let h = `<div class="vch">${ms.map(x => `<span data-pm="${x}" class="${x === P.m ? "on" : ""}">${monName(x)}</span>`).join("")}</div>`;
   h += `<div class="card acard"><small>${t("anProfitHint")}</small>
-    <div class="arow"><span>${t("anSales")}</span><b>${fmt(sales)}</b></div>
-    <div class="arow"><span>− ${t("anRaw")}</span><b class="vout">${fmt(-raw)}</b></div>
-    <div class="arow"><span>− ${t("anExpenses")}</span><b class="vout">${fmt(-exp)}</b></div>
-    <div class="arow tot"><span>${t("anProfit")}</span><b class="${profit >= 0 ? "vin" : "vout"}">${fmt(profit)} ${t("som")}</b></div></div>`;
-  const gk = Object.keys(byG).sort((a, b) => byG[b] - byG[a]);
-  if (gk.length) h += `<div class="card acard"><small>${t("anExpInside")}</small>${gk.map(g => `<div class="arow"><span>${esc(lab(g))}</span><b>${fmt(byG[g])}</b></div>`).join("")}</div>`;
+    <div class="arow pd" data-pd="sales"><span>${t("anSales")}</span><b>${fmt(P.sales)}</b>${go}</div>
+    <div class="arow pd" data-pd="raw"><span>− ${t("anRaw")}</span><b class="vout">${fmt(-Math.round(P.raw))}</b>${go}</div>
+    <div class="arow pd" data-pd="exp"><span>− ${t("anExpenses")}</span><b class="vout">${fmt(-P.exp)}</b>${go}</div>
+    <div class="arow tot"><span>${t("anProfit")}</span><b class="${P.profit >= 0 ? "vin" : "vout"}">${fmt(Math.round(P.profit))} ${t("som")}</b></div></div>`;
+  h += `<div class="vcnt">${t("anRawBasis", fmt(Math.round(P.costKg)), String(Math.round(P.norm * 1000) / 1000).replace(".", ","))}</div>`;
   return h;
+}
+// Foyda qatorini bosganda: umumiy taqsimot (kunlarsiz)
+function profitDetail(kind) {
+  const P = profitCalc(VW.pm), row = (l, a, b) => `<div class="it vkv"><span><span>${esc(l)}</span>${a ? `<small class="lt">${a}</small>` : ""}</span><b>${b}</b></div>`;
+  const group = (rows, key) => { const o = {}; rows.forEach(r => { const g = o[r[key]] || (o[r[key]] = { kg: 0, sum: 0 }); g.kg += r.kg || 0; g.sum += r.sum; }); return Object.keys(o).sort((a, b) => o[b].sum - o[a].sum).map(k => [k, o[k]]); };
+  let title, html = "";
+  if (kind === "sales") {
+    title = t("anSales") + " · " + monName(P.m);
+    html = group(P.mS, "item").map(([k, g]) => row(k, fmt(Math.round(g.kg)) + " kg", fmt(g.sum))).join("");
+    html += row(t("anTotal"), fmt(Math.round(P.soldKg)) + " kg", fmt(P.sales));
+  } else if (kind === "raw") {
+    title = t("anRaw") + " · " + monName(P.m);
+    html = row(t("anSoldKg"), "", fmt(Math.round(P.soldKg)) + " kg") + row(t("anNorm"), t("anNormHint"), String(Math.round(P.norm * 1000) / 1000).replace(".", ",") + " kg") +
+      row(t("anAvgRawPrice"), "", fmt(Math.round(P.avgPrice))) + row(t("anCostKg"), "", fmt(Math.round(P.costKg))) + row(t("anRaw"), "", fmt(Math.round(P.raw)));
+    const bought = group(P.mK, "item");
+    if (bought.length) html += `<div class="gl">${t("anBoughtMonth")}</div>` + bought.map(([k, g]) => row(k, fmt(Math.round(g.kg)) + " kg", fmt(g.sum))).join("");
+  } else {
+    title = t("anExpenses") + " · " + monName(P.m);
+    const names = {}; D.lists.codeGroups.forEach(g => g.items.forEach(x => names[x.code] = x.name));
+    group(P.mE, "group").forEach(([g, v]) => {
+      html += `<div class="gl">${esc(lab(g))} · ${fmt(v.sum)}</div>`;
+      html += group(P.mE.filter(r => r.group === g), "code").map(([c, x]) => row((names[c] || c) + " · " + c, "", fmt(x.sum))).join("");
+    });
+    if (!html) html = `<div class="gl">${t("notFound")}</div>`;
+  }
+  vSheet(title, html);
 }
 function vAnalysisHtml() {
   let h = `<div class="vch">${[["sales", t("anSalesT")], ["items", t("anItemsT")], ["exp", t("anExpT")], ["raw", t("anRawT")], ["profit", t("anProfitT")]].map(([v, l]) => `<span data-an="${v}" class="${VW.an === v ? "on" : ""}">${l}</span>`).join("")}</div>`;
@@ -925,6 +960,7 @@ function vBind() {
   sc.querySelectorAll("[data-anper]").forEach(b => b.onclick = () => { VW.anPer = b.dataset.anper; hap("sel"); renderView(); });
   sc.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => { VW.unit = b.dataset.unit; hap("sel"); renderView(); });
   sc.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { VW.pm = b.dataset.pm; hap("sel"); renderView(); });
+  sc.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => { hap("sel"); profitDetail(b.dataset.pd); });
 }
 let vqT = null;
 function vRefresh(force) {
@@ -932,11 +968,18 @@ function vRefresh(force) {
   if (VW.mode === "an") return vLoadAnalysis();
   return vLoad(force);
 }
-function openView() { VIEW = true; closeSheet(); vRefresh(); }
+function openView() {
+  VIEW = true;
+  try { closeSheet(); vRefresh(); } catch (e) { showErr(e); }
+}
 
 // ---------- ishga tushirish ----------
 function fatal(html) { splashEnd(); $("sc").innerHTML = `<div class="card" style="padding:20px 16px;margin-top:20px">${html}</div>`; $("nav").style.display = "none"; $("todayBar").style.display = "none"; if (inTg && tg.MainButton) tg.MainButton.hide(); }
 
+// Kutilmagan xato bo'lsa — jim qotib qolmasdan, sababini ekranda ko'rsatadi (tashxis uchun)
+function showErr(e) { try { toast("⚠ " + ((e && (e.message || e.reason && e.reason.message)) || e)); } catch (x) {} }
+window.addEventListener("error", ev => showErr(ev.error || ev.message));
+window.addEventListener("unhandledrejection", ev => showErr(ev.reason));
 let splTimer = null;
 function splashStart() {
   const n = CFG.companyName || "";
