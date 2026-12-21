@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261221f"></script>
-<script src="i18n.js?v=20261221f"></script>
+<script src="config.js?v=20261221g"></script>
+<script src="i18n.js?v=20261221g"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -146,7 +146,8 @@ input{font:inherit;color:inherit}
 .arow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:.5px solid var(--line);font-size:14px}.arow:first-of-type{border-top:none}
 .arow span{flex:1}.arow.pd{cursor:pointer}.arow.tot{font-size:15px;font-weight:600}
 .ash{height:4px;border-radius:2px;background:var(--soft);margin-top:4px}.ash i{display:block;height:100%;border-radius:2px;background:var(--accent)}
-.vr.sub{padding:4px 14px 4px 24px;border-top:none}.cheap{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--okbg);color:var(--ok);margin-left:4px}
+.vr.sub{padding:4px 14px 4px 24px;border-top:none}.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 8px}.m3>div{background:var(--soft);border-radius:8px;padding:5px 8px;text-align:center}.m3 small{display:block;font-size:11px;color:var(--hint)}.m3 b{font-size:13px}
+.cheap{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--okbg);color:var(--ok);margin-left:4px}
 .vempty{padding:16px;text-align:center;color:var(--hint)}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
@@ -837,19 +838,35 @@ function anExp() {
   return h;
 }
 function anRaw() {
-  // Har bir xomashyo: oxirgi kirim bo'lgan oyning 1 kg o'rtacha narxi va undan oldingi kirim oyiga nisbatan o'zgarishi
-  const K = kirimRows().filter(r => !r.ret && r.kg > 0 && r.price > 0), by = {};
-  K.forEach(r => { const o = by[r.item] || (by[r.item] = { m: {}, sup: {}, kg: 0 }); const mm = o.m[ym(r.d)] || (o.m[ym(r.d)] = { kg: 0, sum: 0 }); mm.kg += r.kg; mm.sum += r.kg * r.price; o.kg += r.kg; const sp = o.sup[r.party]; if (!sp || r.d >= sp.d) o.sup[r.party] = { d: r.d, price: r.price }; });
-  const keys = Object.keys(by).sort((a, b) => by[b].kg - by[a].kg);
-  if (!keys.length) return `<div class="card vempty">${t("notFound")}</div>`;
-  const avg = (o, m) => o.m[m].sum / o.m[m].kg, mlab = m => monName(m) + " " + m.slice(2, 4);
-  return `<div class="vcnt">${t("anRawHint")}</div>` + keys.map(k => {
-    const o = by[k], months = Object.keys(o.m).sort(), last = months[months.length - 1], prev = months[months.length - 2];
-    const a = Math.round(avg(o, last)), p = prev ? Math.round(avg(o, prev)) : 0;
-    const sub = prev ? `${mlab(prev)} ${fmt(p)} → ${mlab(last)} ${fmt(a)}` : mlab(last);
-    const sups = Object.keys(o.sup).sort((x, y) => o.sup[x].price - o.sup[y].price);
-    return `<div class="card"><div class="vr"><div class="vt"><div><b>${esc(k)}</b></div><small>${sub}</small></div><span style="text-align:right"><b>${fmt(a)}</b>${p ? `<br><small>${t("anVsPrev")} ${pctTxt(a, p, false)}</small>` : ""}</span></div>${sups.map((sp, i) => `<div class="vr sub"><div class="vt"><small>${esc(sp)} · ${dmy(o.sup[sp].d)}${i === 0 && sups.length > 1 ? ` <span class="cheap">${t("anCheap")}</span>` : ""}</small></div><small class="${i === 0 && sups.length > 1 ? "vin" : ""}">${fmt(Math.round(o.sup[sp].price))}</small></div>`).join("")}</div>`;
+  // Oxirgi 3 oy (eng so'nggi kirim oyidan orqaga): har oyning 1 kg o'rtacha narxi va yetkazib beruvchilar narxi shu davr ichida.
+  // Bu davrda kirim bo'lmagan xomashyolar pastda, faqat oxirgi kirim oyi bilan.
+  const K = kirimRows().filter(r => !r.ret && r.kg > 0 && r.price > 0);
+  if (!K.length) return `<div class="card vempty">${t("notFound")}</div>`;
+  const lastM = K.reduce((m, r) => ym(r.d) > m ? ym(r.d) : m, ""), win = [];
+  let [y, mo] = lastM.split("-").map(Number); for (let i = 0; i < 3; i++) { win.unshift(y + "-" + String(mo).padStart(2, "0")); mo--; if (!mo) { mo = 12; y--; } }
+  const by = {};
+  K.forEach(r => {
+    const o = by[r.item] || (by[r.item] = { m: {}, sup: {}, kg: 0, last: "" }), k = ym(r.d);
+    if (k > o.last) o.last = k;
+    if (!win.includes(k)) return;
+    const mm = o.m[k] || (o.m[k] = { kg: 0, sum: 0 }); mm.kg += r.kg; mm.sum += r.kg * r.price; o.kg += r.kg;
+    const sp = o.sup[r.party] || (o.sup[r.party] = { kg: 0, sum: 0 }); sp.kg += r.kg; sp.sum += r.kg * r.price;
+  });
+  const mlab = m => monName(m) + " " + m.slice(2, 4), avg = x => Math.round(x.sum / x.kg);
+  const active = Object.keys(by).filter(k => by[k].kg > 0).sort((a, b) => by[b].kg - by[a].kg);
+  const old = Object.keys(by).filter(k => !by[k].kg).sort((a, b) => by[b].last.localeCompare(by[a].last));
+  let h = `<div class="vcnt">${t("anRawHint3", mlab(win[0]), mlab(win[2]))}</div>`;
+  h += active.map(k => {
+    const o = by[k], ms = win.filter(m => o.m[m]), cur = ms[ms.length - 1], prev = ms[ms.length - 2];
+    const a = avg(o.m[cur]), p = prev ? avg(o.m[prev]) : 0;
+    const cols = win.map(m => `<div><small>${mlab(m)}</small><b>${o.m[m] ? fmt(avg(o.m[m])) : "—"}</b></div>`).join("");
+    const sups = Object.keys(o.sup).sort((x, z) => avg(o.sup[x]) - avg(o.sup[z]));
+    return `<div class="card"><div class="vr"><div class="vt"><div><b>${esc(k)}</b></div><small>${fmt(Math.round(o.kg))} kg</small></div><span style="text-align:right"><b>${fmt(a)}</b>${p ? `<br><small>${t("anVsPrev")} ${pctTxt(a, p, false)}</small>` : ""}</span></div>
+      <div class="m3">${cols}</div>
+      ${sups.map((sp, i) => `<div class="vr sub"><div class="vt"><small>${esc(sp)} · ${fmt(Math.round(o.sup[sp].kg))} kg${i === 0 && sups.length > 1 ? ` <span class="cheap">${t("anCheap")}</span>` : ""}</small></div><small class="${i === 0 && sups.length > 1 ? "vin" : ""}">${fmt(avg(o.sup[sp]))}</small></div>`).join("")}</div>`;
   }).join("");
+  if (old.length) h += `<div class="gl">${t("anRawOld")}</div><div class="card">${old.map(k => `<div class="vr"><div class="vt"><div>${esc(k)}</div></div><small>${t("anLastIn", mlab(by[k].last))}</small></div>`).join("")}</div>`;
+  return h;
 }
 // Foyda: savdo − xomashyo tannarxi − xarajatlar.
 // Xomashyo tannarxi = oyda sotilgan kg × (oy oxirigacha jami xomashyo summasi ÷ oy oxirigacha jami sotilgan kg),
