@@ -114,6 +114,26 @@ input{font:inherit;color:inherit}
 .spl .qt.card{padding:0;margin:40px 16px 0;padding:14px 16px;border-radius:16px;background:var(--accent)}
 .spl .qt.card .hd2{font-size:12px;color:var(--onaccent);opacity:.85;margin-bottom:4px}
 .spl .qt.card .tx{font-family:inherit;font-style:normal;font-weight:600;font-size:18px;color:var(--onaccent)}
+.clr{color:var(--hint);font-size:18px;padding:6px;margin:-6px -6px -6px 0;cursor:pointer}
+.rst u{cursor:pointer;color:var(--accent);text-decoration:none}
+.vseg{margin-bottom:8px}.vseg div{font-size:13px}
+.vch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.vch span{padding:6px 11px;border-radius:14px;background:var(--soft);font-size:13px;cursor:pointer}
+.vch span.on{background:var(--accent);color:var(--onaccent)}
+.vdates{display:flex;align-items:center;gap:8px;padding:8px 12px}.vdates input{flex:1;border:none;background:var(--soft);border-radius:8px;height:36px;padding:0 8px;color:var(--text);cursor:pointer}
+.vtools{display:flex;gap:8px;margin-bottom:10px}
+.vsearch{flex:1;display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:0 10px;height:40px;color:var(--hint)}
+.vsearch input{flex:1;border:none;outline:none;background:none;font-size:15px;color:var(--text)}
+.vfb{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:12px;padding:0 12px;height:40px;font-size:14px;color:var(--accent);cursor:pointer;white-space:nowrap}
+.vtot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.vtot>div{background:var(--card);border-radius:12px;padding:9px 12px}.vtot small{display:block;font-size:12px;color:var(--hint)}.vtot b{font-size:15px}
+.vcnt{font-size:12px;color:var(--hint);margin:0 4px 6px}
+.vr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-top:.5px solid var(--line);cursor:pointer}
+.vr:first-child{border-top:none}.vt{min-width:0}.vt div{font-size:14px;overflow:hidden;text-overflow:ellipsis}.vt small{display:block;font-size:12px;color:var(--hint)}
+.vr b{font-size:14px;text-align:right;white-space:nowrap}
+.vin{color:var(--ok)}.vout{color:var(--danger)}
+.vload{text-align:center;color:var(--hint);padding:24px 0}.vlink{color:var(--accent);cursor:pointer}
+.vkv{cursor:default}.vkv .k{color:var(--hint);font-size:13px}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
 .shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -130,6 +150,7 @@ input{font:inherit;color:inherit}
   <div data-t="kassa" class="on"><i class="ti ti-cash"></i><span></span></div>
   <div data-t="sotuv"><i class="ti ti-shopping-cart"></i><span></span></div>
   <div data-t="kirim"><i class="ti ti-truck-delivery"></i><span></span></div>
+  <div data-t="view"><i class="ti ti-table"></i><span></span></div>
 </div>
 <div class="ov" id="ov"><div class="sh"><div class="gr"></div>
   <div class="top"><div><b id="sht"></b><span class="ib" id="shc"><i class="ti ti-x"></i></span></div>
@@ -222,7 +243,19 @@ const warn = t => `<div class="warn"><i class="ti ti-alert-triangle"></i><span>$
 const fid = k => "f_" + k.replace(":", "_");
 function pill(k, opts, redV) { return `<div class="pill" data-k="${k}">${opts.map(o => `<div data-v="${esc(o)}" class="${V[tab][k] === o ? "on" : ""}${o === redV ? " red" : ""}">${esc(lab(o))}</div>`).join("")}</div>`; }
 function chips(k, opts) { return `<div class="chips" data-k="${k}">${opts.map(o => `<div data-v="${o[0]}" class="${V[tab][k] === o[0] ? "on" : ""}">${o[1]}</div>`).join("")}</div>`; }
-function pick(k, ic, l, ph, val, first) { return `<div class="row${first ? " first" : ""}${bad[k] ? " bad" : ""}" data-pick="${k}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><span class="rv${val ? " set" : ""}">${esc(val || ph)}</span><i class="ti ti-chevron-right" style="color:var(--hint)"></i></div>`; }
+const NO_CLEAR = /^(status|sort:)/; // doim qiymati bo'lishi kerak bo'lgan maydonlar
+function pick(k, ic, l, ph, val, first) {
+  const clr = val && !NO_CLEAR.test(k) ? `<i class="ti ti-x clr" data-clr="${k}" aria-label="${t("clear")}"></i>` : `<i class="ti ti-chevron-right" style="color:var(--hint)"></i>`;
+  return `<div class="row${first ? " first" : ""}${bad[k] ? " bad" : ""}" data-pick="${k}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><span class="rv${val ? " set" : ""}">${esc(val || ph)}</span>${clr}</div>`;
+}
+function clearField(k) {
+  const v = V[tab], [a, i] = k.split(":");
+  if (i !== undefined) { const it = v.items[+i]; if (a === "item") { it.item = ""; it.price = ""; } }
+  else if (k === "code") { v.code = ""; if (v.partyAuto) { v.party = ""; v.partyAuto = false; } if (v.noteAuto) { v.note = ""; v.noteAuto = false; } }
+  else v[k] = "";
+  hap("sel"); markDraft(); render(1);
+}
+function resetForm() { V[tab] = fresh(tab); clearDraft(tab); bad = {}; hap("sel"); render(); }
 function txt(k, ic, l, ph, numeric, val) { return `<div class="row${bad[k] ? " bad" : ""}" id="${fid(k)}"><div class="ic"><i class="ti ${ic}"></i></div><span class="rl">${l}</span><input data-in="${k}" ${numeric ? 'inputmode="decimal" data-num="1"' : 'enterkeyhint="next"'} placeholder="${ph}" value="${esc(val)}" maxlength="200"></div>`; }
 function dateWarn() { const diff = Math.round((new Date(D.today) - new Date(V[tab].date)) / 864e5); if (diff < 0) return warn(t("wFuture")); if (diff > D.settings.dateWarnDays) return warn(t("wOld", diff)); return ""; }
 const dateRow = () => `<div class="row first" data-dt="1"><div class="ic"><i class="ti ti-calendar"></i></div><span class="rl">${t("date")}</span><input type="date" data-in="date" max="${D.today}" value="${V[tab].date}"></div><div id="dw">${dateWarn()}</div>`;
@@ -269,9 +302,10 @@ function gtUpd() { const g = $("gt"); if (!g) return; const v = V[tab], tot = v.
 // ---------- asosiy chizish ----------
 function render(keepScroll) {
   if (!D) return;
+  if (VIEW) return renderView();
   const v = V[tab], sc = $("sc"), top = sc.scrollTop, neg = isNeg(), O = D.lists.options[tab] || {}, S = D.settings.values;
   let h = pending.length ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
-  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? `<small><i class="ti ti-device-floppy"></i> ${t("draft")}</small>` : ""}</div><div class="gap"></div>`;
+  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? `<small class="rst">${savedDraft[tab] ? `<i class="ti ti-device-floppy"></i> ${t("draft")} · ` : ""}<u data-savedraft="1">${t("saveDraft")}</u> · <u data-reset="1">${t("clearForm")}</u></small>` : ""}</div><div class="gap"></div>`;
   if (tab === "kassa") {
     h += `<div class="bal${stale ? " old" : ""}"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt">${stale === 1 ? `<i class="ti ti-refresh spin"></i> ${t("updating")}` : stale === 2 ? `<span style="color:var(--warn)">${t("notUpdated")}</span>` : t("asOf", dmy(D.balance.date))}</span></div>`;
     h += `<div class="pill" data-k="dir"><div data-v="in" class="${v.dir === "in" ? "on" : ""}">${t("in")}</div><div data-v="out" class="${v.dir === "out" ? "on red" : ""}">${t("out")}</div></div>`;
@@ -300,11 +334,11 @@ function todayBar() { const n = D.log.filter(e => e.section === tab).length; $("
 function mainBtn() {
   const neg = isNeg(), text = neg ? t("saveReturn") : t("save");
   if (inTg && tg.MainButton) {
-    const show = screen === "form" && !$("ov").style.display.includes("flex");
+    const show = screen === "form" && !VIEW && !$("ov").style.display.includes("flex");
     tg.MainButton.setParams({ text, color: neg ? "#d93b3b" : (tg.themeParams.button_color || "#2481cc"), text_color: "#ffffff", is_visible: show, is_active: !busy });
     $("mb").classList.remove("show");
   } else {
-    $("mb").classList.toggle("show", screen === "form");
+    $("mb").classList.toggle("show", screen === "form" && !VIEW);
     $("saveBtn").textContent = text; $("saveBtn").classList.toggle("red", neg); $("saveBtn").classList.toggle("busy", busy);
   }
   const anyDraft = SECTIONS.some(s => isDirty(s));
@@ -313,16 +347,24 @@ function mainBtn() {
 
 // ---------- hodisalar ----------
 function setVal(k, val) { const [a, i] = k.split(":"); if (i !== undefined) V[tab].items[+i][a] = val; else V[tab][k] = val; markDraft(); }
-let draftTimer = null;
-function markDraft() { const sec = tab; draft[sec] = true; clearTimeout(draftTimer); draftTimer = setTimeout(() => { isDirty(sec) ? Store.set("draft_" + sec, JSON.stringify(V[sec])) : Store.del("draft_" + sec); }, 600); }
-function clearDraft(t) { draft[t] = false; Store.del("draft_" + t); }
+// Qoralama faqat foydalanuvchi o'zi "Qoralamaga saqlash" ni bosganda saqlanadi.
+// Telegram'ning "Всё равно закрыть" tugmasi bosilsa, saqlanmagan o'zgarishlar yo'qoladi — keyingi safar forma bo'sh.
+const savedDraft = {};
+function markDraft() { draft[tab] = true; }
+function clearDraft(t) { draft[t] = false; savedDraft[t] = false; Store.del("draft_" + t); }
+function saveDraftsAndClose() {
+  SECTIONS.forEach(s => { if (isDirty(s)) { Store.set("draft_" + s, JSON.stringify(V[s])); savedDraft[s] = true; } });
+  hap("n", "success"); toast(t("draftSaved"));
+  try { if (inTg) tg.disableClosingConfirmation(); } catch (e) {}
+  setTimeout(() => { try { inTg ? tg.close() : null; } catch (e) {} }, 700);
+}
 
 function liveUpd(k) {
   const [a, i] = k.split(":");
   if (i !== undefined) { const it = V[tab].items[+i], neg = isNeg(); const e = $("is_" + i); if (e) e.textContent = (neg ? "−" : "") + fmt(num(it.kg) * num(it.price)) + " " + t("som"); gtUpd(); }
   if (tab === "kassa" && $("kw")) $("kw").innerHTML = kassaWarn();
   if (k === "date" && $("dw")) $("dw").innerHTML = dateWarn();
-  const tt = $("sc").querySelector(".ttl"); if (tt && isDirty(tab) && !tt.querySelector("small")) tt.insertAdjacentHTML("beforeend", `<small><i class="ti ti-device-floppy"></i> ${t("draft")}</small>`);
+  const tt = $("sc").querySelector(".ttl"); if (tt && isDirty(tab) && !tt.querySelector("small")) { tt.insertAdjacentHTML("beforeend", `<small class="rst">${savedDraft[tab] ? `<i class="ti ti-device-floppy"></i> ${t("draft")} · ` : ""}<u data-savedraft="1">${t("saveDraft")}</u> · <u data-reset="1">${t("clearForm")}</u></small>`); tt.querySelector("[data-reset]").onclick = resetForm; tt.querySelector("[data-savedraft]").onclick = saveDraftsAndClose; }
 }
 function numFmt(el) { let raw = el.value.replace(/\./g, ",").replace(/[^\d,]/g, ""); const p = raw.split(","); let i = p[0], d = p.length > 1 ? p.slice(1).join("") : undefined; i = (i || "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, " "); el.value = d !== undefined ? i + "," + d.slice(0, 3) : i; }
 
@@ -336,7 +378,9 @@ function bind() {
     el.addEventListener("focus", () => setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300));
     el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const all = [...document.querySelectorAll("#sc [data-in]")], n = all[all.indexOf(el) + 1]; if (n) n.focus(); else el.blur(); } });
   });
-  document.querySelectorAll("#sc [data-pick]").forEach(r => r.onclick = () => openSheet(r.dataset.pick));
+  document.querySelectorAll("#sc [data-pick]").forEach(r => r.onclick = e => { const c = e.target.closest("[data-clr]"); if (c) { e.stopPropagation(); clearField(c.dataset.clr); return; } openSheet(r.dataset.pick); });
+  const rsf = $("sc").querySelector("[data-reset]"); if (rsf) rsf.onclick = resetForm;
+  const sdf = $("sc").querySelector("[data-savedraft]"); if (sdf) sdf.onclick = saveDraftsAndClose;
   document.querySelectorAll("#sc [data-iz]").forEach(c => c.onclick = () => { V.kassa.note = c.dataset.iz; V.kassa.noteAuto = false; delete bad.note; hap("sel"); markDraft(); render(1); });
   document.querySelectorAll("#sc [data-del]").forEach(c => c.onclick = e => { e.stopPropagation(); const v = V[tab]; v.items.splice(+c.dataset.del, 1); if (!v.items.length) v.items.push(item()); markDraft(); render(1); });
   document.querySelectorAll("#sc [data-open]").forEach(c => c.onclick = () => { V[tab].items.forEach((it, j) => it.open = j === +c.dataset.open); render(1); });
@@ -527,7 +571,11 @@ function onBack() { if ($("ov").style.display === "flex") closeSheet(); else if 
 let toastTimer = null;
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 3500); }
 
-$("nav").querySelectorAll("div[data-t]").forEach(n => n.onclick = () => { $("nav").querySelectorAll("div[data-t]").forEach(x => x.classList.remove("on")); n.classList.add("on"); tab = n.dataset.t; bad = {}; hap("sel"); render(); });
+$("nav").querySelectorAll("div[data-t]").forEach(n => n.onclick = () => {
+  $("nav").querySelectorAll("div[data-t]").forEach(x => x.classList.remove("on")); n.classList.add("on"); hap("sel");
+  if (n.dataset.t === "view") { openView(); return; }
+  VIEW = false; tab = n.dataset.t; bad = {}; $("todayBar").style.display = "flex"; render();
+});
 $("saveBtn").onclick = save;
 // Sana: maydon yoki qatorning istalgan joyi bosilsa kalendar ochiladi; raqam bilan yozish ham ishlaydi
 document.addEventListener("click", e => {
@@ -536,6 +584,187 @@ document.addEventListener("click", e => {
   if (e.target !== inp) inp.focus();
   try { inp.showPicker && inp.showPicker(); } catch (x) {}
 });
+
+// ---------- Ko'rish (faqat o'qish): yozuvlar, qarzlar, qoldiq ----------
+let VIEW = false;
+const VW = { mode: "rows", sec: "kassa", per: "month", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
+const VIEW_SHOW_STEP = 100, FILTER_MAX_VALUES = 60;
+function addDays(s, n) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function vRange() {
+  const td = D.today;
+  if (VW.per === "today") return [td, td];
+  if (VW.per === "week") return [addDays(td, -6), td];
+  if (VW.per === "month") return [td.slice(0, 8) + "01", td];
+  if (VW.per === "custom") return [VW.from, VW.to];
+  return ["", ""];
+}
+const vKey = () => { const [a, b] = vRange(); return VW.sec + "|" + a + "|" + b; };
+async function vLoad(force) {
+  const k = vKey();
+  if (VW.data[k] && !force) return;
+  VW.loading = true; VW.err = ""; renderView();
+  try { const [a, b] = vRange(); VW.data[k] = await api("view", { section: VW.sec, from: a, to: b }); }
+  catch (e) { VW.err = e.message; }
+  VW.loading = false; if (VIEW) renderView();
+}
+async function vLoadDebts(force) {
+  if (VW.debts && !force) return;
+  VW.loading = true; VW.err = ""; renderView();
+  try { VW.debts = (await api("debts")).debts; } catch (e) { VW.err = e.message; }
+  VW.loading = false; if (VIEW) renderView();
+}
+const num0 = x => typeof x === "number" ? x : (parseFloat(String(x).replace(/\s/g, "").replace(",", ".")) || 0);
+// Filtr qilsa bo'ladigan ustunlar: matnli, takrorlanadigan qiymatlari ko'p bo'lmaganlar (sana va raqamlar emas)
+function vFilterCols(d) {
+  const skip = new Set([d.fields.date].filter(x => x !== undefined)), out = [];
+  d.headers.forEach((h, i) => {
+    if (!h || skip.has(i)) return;
+    const vals = new Set(); let txt = false;
+    for (const r of d.rows) { const x = r[i + 1]; if (x === "" || x === null) continue; if (typeof x === "string") txt = true; vals.add(String(x)); if (vals.size > FILTER_MAX_VALUES) break; }
+    if (txt && vals.size > 1 && vals.size <= FILTER_MAX_VALUES) out.push({ i, h, vals: [...vals].sort((a, b) => a.localeCompare(b)) });
+  });
+  return out;
+}
+function vRows(d) {
+  return d.rows.filter(r => {
+    for (const i in VW.f) if (String(r[+i + 1]) !== VW.f[i]) return false;
+    if (VW.q) return hit(r.slice(1).map(x => String(x)).join(" "), VW.q);
+    return true;
+  });
+}
+function vTotals(d, rows) {
+  const F = d.fields, g = (r, k) => F[k] === undefined ? 0 : num0(r[F[k] + 1]);
+  if (VW.sec === "kassa") {
+    const s = { iu: 0, ou: 0, id: 0, od: 0 };
+    rows.forEach(r => { s.iu += g(r, "inUzs"); s.ou += g(r, "outUzs"); s.id += g(r, "inUsd"); s.od += g(r, "outUsd"); });
+    return [[t("in"), `<b class="vin">+${fmt(s.iu)} ${t("som")}</b>${s.id ? `<small>+$${fmt(s.id)}</small>` : ""}`], [t("out"), `<b class="vout">−${fmt(s.ou)} ${t("som")}</b>${s.od ? `<small>−$${fmt(s.od)}</small>` : ""}`]];
+  }
+  const ret = VW.sec === "sotuv" ? D.settings.values.ret : D.settings.values.out;
+  let kg = 0, sum = 0;
+  rows.forEach(r => { const sg = F.type !== undefined && String(r[F.type + 1]) === ret ? -1 : 1; kg += sg * g(r, "kg"); sum += sg * g(r, "amount"); });
+  return [[t("vKg"), `<b>${fmt(kg)}</b>`], [t("vSum"), `<b>${fmt(sum)} ${t("som")}</b>`]];
+}
+function vRowHtml(d, r) {
+  const F = d.fields, v = k => F[k] === undefined ? "" : r[F[k] + 1];
+  let title, sub, amt, cls = "";
+  if (VW.sec === "kassa") {
+    const iu = num0(v("inUzs")), ou = num0(v("outUzs")), id = num0(v("inUsd")), od = num0(v("outUsd"));
+    title = [v("party"), v("code")].filter(Boolean).join(" · ") || v("note");
+    sub = [v("note"), dmy(v("date"))].filter(Boolean).join(" · ");
+    const parts = []; if (iu) parts.push(`+${fmt(iu)}`); if (ou) parts.push(`−${fmt(ou)}`); if (id) parts.push(`+$${fmt(id)}`); if (od) parts.push(`−$${fmt(od)}`);
+    amt = parts.join("<br>"); cls = iu || id ? (ou || od ? "" : "vin") : "vout";
+  } else {
+    const ret = VW.sec === "sotuv" ? D.settings.values.ret : D.settings.values.out, neg = String(v("type")) === ret;
+    title = [v("party"), v("item")].filter(Boolean).join(" · ");
+    sub = [lab(v("type")), fmt(num0(v("kg"))) + " " + t("kgShort"), dmy(v("date"))].filter(Boolean).join(" · ");
+    amt = (neg ? "−" : "") + fmt(num0(v("amount"))); cls = neg ? "vout" : "";
+  }
+  return `<div class="vr" data-row="${r[0]}"><div class="vt"><div>${esc(title)}</div><small>${esc(sub)}</small></div><b class="${cls}">${amt}</b></div>`;
+}
+function vSeg(key, items, cur) { return `<div class="pill vseg" data-vs="${key}">${items.map(([v, l]) => `<div data-v="${v}" class="${cur === v ? "on" : ""}">${l}</div>`).join("")}</div>`; }
+function renderView() {
+  if (!VIEW) return;
+  const sc = $("sc"), top = sc.scrollTop;
+  let h = `<div class="ttl">${t("view")}</div><div class="gap"></div>`;
+  h += vSeg("mode", [["rows", t("vRows")], ["debts", t("vDebts")], ["bal", t("vBal")]], VW.mode);
+  if (VW.mode === "rows" || VW.mode === "bal") {
+    if (VW.mode === "rows") h += vSeg("sec", SECTIONS.map(s => [s, TITLE(s)]), VW.sec);
+    h += `<div class="vch">${[["today", t("vToday")], ["week", t("vWeek")], ["month", t("vMonth")], ["all", t("vAll")], ["custom", t("vCustom")]].map(([p, l]) => `<span data-per="${p}" class="${VW.per === p ? "on" : ""}">${l}</span>`).join("")}</div>`;
+    if (VW.per === "custom") h += `<div class="card vdates"><input type="date" data-vd="from" value="${VW.from}" max="${D.today}"><span>—</span><input type="date" data-vd="to" value="${VW.to}" max="${D.today}"></div>`;
+  }
+  if (VW.loading) h += `<div class="vload"><i class="ti ti-loader-2 spin"></i> ${t("vLoading")}</div>`;
+  else if (VW.err) h += `<div class="card" style="padding:14px">${esc(VW.err)} <b class="vlink" data-vretry="1">${t("retry")}</b></div>`;
+  else if (VW.mode === "rows") h += vRowsHtml();
+  else if (VW.mode === "debts") h += vDebtsHtml();
+  else h += vBalHtml();
+  sc.innerHTML = h; vBind(); sc.scrollTop = top;
+  $("todayBar").style.display = "none"; mainBtn();
+}
+function vRowsHtml() {
+  const d = VW.data[vKey()]; if (!d) return "";
+  const cols = vFilterCols(d), rows = vRows(d);
+  let h = `<div class="vtools"><div class="vsearch"><i class="ti ti-search"></i><input data-vq="1" placeholder="${t("search")}" value="${esc(VW.q)}"></div><span class="vfb" data-vf="1"><i class="ti ti-filter"></i> ${t("vFilter")}${Object.keys(VW.f).length ? ` (${Object.keys(VW.f).length})` : ""}</span></div>`;
+  const act = Object.keys(VW.f); if (act.length) h += `<div class="vch">${act.map(i => `<span class="on" data-vfx="${i}">${esc(d.headers[i])}: ${esc(lab(VW.f[i]))} <i class="ti ti-x"></i></span>`).join("")}<span data-vfx="all">${t("vClearAll")}</span></div>`;
+  h += `<div class="vtot">${vTotals(d, rows).map(([l, v]) => `<div><small>${l}</small>${v}</div>`).join("")}</div>`;
+  h += `<div class="vcnt">${t("vCount", rows.length)}${d.cut ? " · " + t("vCut", d.rows.length) : ""}</div>`;
+  if (!rows.length) return h + `<div class="card" style="padding:16px;text-align:center;color:var(--hint)">${t("notFound")}</div>`;
+  h += `<div class="card">${rows.slice(0, VW.show).map(r => vRowHtml(d, r)).join("")}</div>`;
+  if (rows.length > VW.show) h += `<div class="add" data-vmore="1">${t("vMore", Math.min(VIEW_SHOW_STEP, rows.length - VW.show))}</div>`;
+  vFilterColsCache = cols;
+  return h;
+}
+let vFilterColsCache = [];
+function vDebtsHtml() {
+  if (!VW.debts) return "";
+  const list = VW.debts.filter(x => !VW.dq || hit(x.name + " " + x.code, VW.dq)), pos = list.filter(x => x.debt > 0);
+  let h = `<div class="vtools"><div class="vsearch"><i class="ti ti-search"></i><input data-vdq="1" placeholder="${t("customer")}" value="${esc(VW.dq)}"></div></div>`;
+  h += `<div class="vtot"><div><small>${t("vTotalDebt")}</small><b>${fmt(pos.reduce((a, x) => a + x.debt, 0))} ${t("som")}</b></div><div><small>${t("vDebtors")}</small><b>${pos.length}</b></div></div>`;
+  h += `<div class="card">${list.map(x => `<div class="vr" data-code="${esc(x.code)}"><div class="vt"><div>${esc(x.name)}</div><small>${esc(x.code)}${x.last ? " · " + t("vLastPay", dmy(x.last)) : ""}</small></div><b class="${x.debt > 0 ? "" : "vin"}">${fmt(x.debt)}</b></div>`).join("")}</div>`;
+  return h;
+}
+function vBalHtml() {
+  const k = VW.sec; VW.sec = "kassa"; const d = VW.data[vKey()]; VW.sec = k;
+  let h = `<div class="bal"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span></div>`;
+  if (!d) return h;
+  const F = d.fields, days = {};
+  d.rows.forEach(r => { const dt = r[F.date + 1], o = days[dt] || (days[dt] = { iu: 0, ou: 0, id: 0, od: 0, n: 0 }); o.iu += num0(r[F.inUzs + 1]); o.ou += num0(r[F.outUzs + 1]); o.id += num0(r[F.inUsd + 1]); o.od += num0(r[F.outUsd + 1]); o.n++; });
+  const keys = Object.keys(days).sort().reverse();
+  if (!keys.length) return h + `<div class="card" style="padding:16px;text-align:center;color:var(--hint)">${t("notFound")}</div>`;
+  h += `<div class="card">${keys.map(dt => { const o = days[dt], net = o.iu - o.ou; return `<div class="vr" data-day="${dt}"><div class="vt"><div>${dmy(dt)}</div><small>${t("vDayLine", fmt(o.iu), fmt(o.ou), o.n)}${o.id || o.od ? ` · $ +${fmt(o.id)} / −${fmt(o.od)}` : ""}</small></div><b class="${net >= 0 ? "vin" : "vout"}">${net >= 0 ? "+" : ""}${fmt(net)}</b></div>`; }).join("")}</div>`;
+  return h;
+}
+function vSheet(title, html, bindFn) {
+  sk = null; $("sht").textContent = title; $("shq").style.display = "none";
+  $("shl").innerHTML = html; $("ov").style.display = "flex"; if (bindFn) bindFn($("shl")); backBtn(); mainBtn();
+}
+function vOpenRow(rowNum) {
+  const d = VW.data[vKey()]; const r = d && d.rows.find(x => x[0] === rowNum); if (!r) return;
+  const val = x => typeof x === "number" ? fmt(x) : (/^\d{4}-\d{2}-\d{2}$/.test(String(x)) ? dmy(x) : String(x));
+  vSheet(t("vRowTitle", TITLE(VW.sec), rowNum), d.headers.map((hd, i) => r[i + 1] === "" ? "" : `<div class="it vkv"><span class="k">${esc(hd)}</span><span>${esc(val(r[i + 1]))}</span></div>`).join(""));
+}
+function vOpenFilters() {
+  const cols = vFilterColsCache;
+  if (!cols.length) { toast(t("vNoFilters")); return; }
+  vSheet(t("vFilter"), cols.map(c => `<div class="gl">${esc(c.h)}</div><div class="vch">${c.vals.map(v => `<span data-fc="${c.i}" data-fv="${esc(v)}" class="${VW.f[c.i] === v ? "on" : ""}">${esc(lab(v))}</span>`).join("")}</div>`).join(""), el => {
+    el.querySelectorAll("[data-fc]").forEach(s => s.onclick = () => { const i = s.dataset.fc, v = s.dataset.fv; if (VW.f[i] === v) delete VW.f[i]; else VW.f[i] = v; VW.show = VIEW_SHOW_STEP; hap("sel"); closeSheet(); renderView(); });
+  });
+}
+async function vOpenHistory(code) {
+  const x = (VW.debts || []).find(z => z.code === code); if (!x) return;
+  vSheet(x.name + " — " + code, `<div class="vload"><i class="ti ti-loader-2 spin"></i> ${t("vLoading")}</div>`);
+  try {
+    const [k, s] = await Promise.all([api("view", { section: "kassa", code }), api("view", { section: "sotuv", code })]);
+    const ev = [];
+    k.rows.forEach(r => { const F = k.fields, p = num0(r[F.inUzs + 1]) - num0(r[F.outUzs + 1]), u = num0(r[F.inUsd + 1]) - num0(r[F.outUsd + 1]); ev.push({ d: r[F.date + 1], l: t("vPay") + (r[F.note + 1] ? " · " + r[F.note + 1] : ""), a: (p ? fmt(p) : "") + (u ? (p ? " / " : "") + "$" + fmt(u) : ""), c: "vin" }); });
+    s.rows.forEach(r => { const F = s.fields, neg = String(r[F.type + 1]) === D.settings.values.ret; ev.push({ d: r[F.date + 1], l: (neg ? lab(D.settings.values.ret) : lab(D.settings.values.sale)) + " · " + r[F.item + 1], a: (neg ? "−" : "") + fmt(num0(r[F.amount + 1])), c: neg ? "vin" : "vout" }); });
+    ev.sort((a, b) => a.d < b.d ? 1 : -1);
+    if ($("ov").style.display !== "flex") return;
+    $("shl").innerHTML = `<div class="vtot" style="margin:6px 0"><div><small>${t("vDebtNow")}</small><b>${fmt(x.debt)} ${t("som")}</b></div><div><small>${t("vOps")}</small><b>${ev.length}</b></div></div>` +
+      (ev.map(e => `<div class="it vkv"><span><span>${esc(e.l)}</span><small class="lt">${dmy(e.d)}</small></span><b class="${e.c}">${e.a}</b></div>`).join("") || `<div class="gl">${t("notFound")}</div>`);
+  } catch (e) { $("shl").innerHTML = `<div class="gl">${esc(e.message)}</div>`; }
+}
+function vBind() {
+  const sc = $("sc");
+  sc.querySelectorAll("[data-vs]").forEach(g => g.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { VW[g.dataset.vs] = b.dataset.v; VW.f = {}; VW.q = ""; VW.show = VIEW_SHOW_STEP; hap("sel"); vRefresh(); }));
+  sc.querySelectorAll("[data-per]").forEach(b => b.onclick = () => { VW.per = b.dataset.per; if (VW.per === "custom" && !VW.from) { VW.from = D.today.slice(0, 8) + "01"; VW.to = D.today; } VW.show = VIEW_SHOW_STEP; hap("sel"); vRefresh(); });
+  sc.querySelectorAll("[data-vd]").forEach(i => i.onchange = () => { VW[i.dataset.vd] = i.value; if (VW.from && VW.to && VW.from > VW.to) [VW.from, VW.to] = [VW.to, VW.from]; vRefresh(); });
+  sc.querySelectorAll("[data-vd]").forEach(i => i.onclick = () => { try { i.showPicker && i.showPicker(); } catch (e) {} });
+  const q = sc.querySelector("[data-vq]"); if (q) q.oninput = () => { VW.q = q.value; VW.show = VIEW_SHOW_STEP; clearTimeout(vqT); vqT = setTimeout(() => { renderView(); const n = $("sc").querySelector("[data-vq]"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
+  const dq = sc.querySelector("[data-vdq]"); if (dq) dq.oninput = () => { VW.dq = dq.value; clearTimeout(vqT); vqT = setTimeout(() => { renderView(); const n = $("sc").querySelector("[data-vdq]"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
+  const fb = sc.querySelector("[data-vf]"); if (fb) fb.onclick = vOpenFilters;
+  sc.querySelectorAll("[data-vfx]").forEach(b => b.onclick = () => { if (b.dataset.vfx === "all") VW.f = {}; else delete VW.f[b.dataset.vfx]; hap("sel"); renderView(); });
+  const mr = sc.querySelector("[data-vmore]"); if (mr) mr.onclick = () => { VW.show += VIEW_SHOW_STEP; renderView(); };
+  const rt = sc.querySelector("[data-vretry]"); if (rt) rt.onclick = () => vRefresh(true);
+  sc.querySelectorAll("[data-row]").forEach(r => r.onclick = () => vOpenRow(+r.dataset.row));
+  sc.querySelectorAll("[data-code]").forEach(r => r.onclick = () => vOpenHistory(r.dataset.code));
+}
+let vqT = null;
+function vRefresh(force) {
+  if (VW.mode === "debts") return vLoadDebts(force);
+  if (VW.mode === "bal") { const k = VW.sec; VW.sec = "kassa"; const p = vLoad(force); VW.sec = k; renderView(); return p; }
+  renderView(); return vLoad(force);
+}
+function openView() { VIEW = true; closeSheet(); vRefresh(); }
 
 // ---------- ishga tushirish ----------
 function fatal(html) { splashEnd(); $("sc").innerHTML = `<div class="card" style="padding:20px 16px;margin-top:20px">${html}</div>`; $("nav").style.display = "none"; $("todayBar").style.display = "none"; if (inTg && tg.MainButton) tg.MainButton.hide(); }
@@ -648,7 +877,7 @@ async function setup() {
   for (const s of SECTIONS) {
     V[s] = fresh(s);
     const d = await Store.get("draft_" + s);
-    if (d) { try { const o = JSON.parse(d); if (o && typeof o === "object") { V[s] = Object.assign(fresh(s), o); draft[s] = true; } } catch (e) {} }
+    if (d) { try { const o = JSON.parse(d); if (o && typeof o === "object") { V[s] = Object.assign(fresh(s), o); draft[s] = true; savedDraft[s] = true; } } catch (e) {} }
   }
   const p = await Store.get("pending"); try { pending = p ? JSON.parse(p) : []; } catch (e) { pending = []; }
   $("nav").style.display = "flex"; $("todayBar").style.display = "flex";
