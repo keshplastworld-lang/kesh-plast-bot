@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261221d"></script>
-<script src="i18n.js?v=20261221d"></script>
+<script src="config.js?v=20261221f"></script>
+<script src="i18n.js?v=20261221f"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -121,6 +121,7 @@ input{font:inherit;color:inherit}
 .vseg{margin-bottom:8px}.vseg div{font-size:12px}
 .vch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .vch span{padding:6px 11px;border-radius:14px;background:var(--soft);font-size:13px;cursor:pointer}
+.vch.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.vch.hs::-webkit-scrollbar{display:none}.vch.hs span{white-space:nowrap}
 .vch span.on{background:var(--accent);color:var(--onaccent)}
 .vdates{display:flex;align-items:center;gap:8px;padding:8px 12px}.vdates input{flex:1;border:none;background:var(--soft);border-radius:8px;height:36px;padding:0 8px;color:var(--text);cursor:pointer}
 .vtools{display:flex;gap:8px;margin-bottom:10px}
@@ -145,7 +146,8 @@ input{font:inherit;color:inherit}
 .arow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:.5px solid var(--line);font-size:14px}.arow:first-of-type{border-top:none}
 .arow span{flex:1}.arow.pd{cursor:pointer}.arow.tot{font-size:15px;font-weight:600}
 .ash{height:4px;border-radius:2px;background:var(--soft);margin-top:4px}.ash i{display:block;height:100%;border-radius:2px;background:var(--accent)}
-.vr.sub{padding:4px 14px 4px 24px;border-top:none}.vempty{padding:16px;text-align:center;color:var(--hint)}
+.vr.sub{padding:4px 14px 4px 24px;border-top:none}.cheap{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--okbg);color:var(--ok);margin-left:4px}
+.vempty{padding:16px;text-align:center;color:var(--hint)}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
 .shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -835,15 +837,18 @@ function anExp() {
   return h;
 }
 function anRaw() {
-  const K = kirimRows().filter(r => !r.ret && r.kg > 0 && r.price > 0), ms = lastMonths(6), cur = ms[5], prev = ms[4], by = {};
+  // Har bir xomashyo: oxirgi kirim bo'lgan oyning 1 kg o'rtacha narxi va undan oldingi kirim oyiga nisbatan o'zgarishi
+  const K = kirimRows().filter(r => !r.ret && r.kg > 0 && r.price > 0), by = {};
   K.forEach(r => { const o = by[r.item] || (by[r.item] = { m: {}, sup: {}, kg: 0 }); const mm = o.m[ym(r.d)] || (o.m[ym(r.d)] = { kg: 0, sum: 0 }); mm.kg += r.kg; mm.sum += r.kg * r.price; o.kg += r.kg; const sp = o.sup[r.party]; if (!sp || r.d >= sp.d) o.sup[r.party] = { d: r.d, price: r.price }; });
-  const avg = (o, m) => o.m[m] && o.m[m].kg ? o.m[m].sum / o.m[m].kg : 0;
   const keys = Object.keys(by).sort((a, b) => by[b].kg - by[a].kg);
   if (!keys.length) return `<div class="card vempty">${t("notFound")}</div>`;
+  const avg = (o, m) => o.m[m].sum / o.m[m].kg, mlab = m => monName(m) + " " + m.slice(2, 4);
   return `<div class="vcnt">${t("anRawHint")}</div>` + keys.map(k => {
-    const o = by[k], lastM = [...ms].reverse().find(m => avg(o, m)) || "", a = lastM ? avg(o, lastM) : 0, pm = lastM ? avg(o, ms[ms.indexOf(lastM) - 1] || "") : 0;
+    const o = by[k], months = Object.keys(o.m).sort(), last = months[months.length - 1], prev = months[months.length - 2];
+    const a = Math.round(avg(o, last)), p = prev ? Math.round(avg(o, prev)) : 0;
+    const sub = prev ? `${mlab(prev)} ${fmt(p)} → ${mlab(last)} ${fmt(a)}` : mlab(last);
     const sups = Object.keys(o.sup).sort((x, y) => o.sup[x].price - o.sup[y].price);
-    return `<div class="card"><div class="vr"><div class="vt"><div><b>${esc(k)}</b></div><small>${lastM ? monName(lastM) + " · " : ""}${t("anAvg")}</small></div><span><b>${fmt(Math.round(a))}</b> ${pctTxt(a, pm, false)}</span></div>${sups.map((s, i) => `<div class="vr sub"><div class="vt"><small>${i === 0 ? "🏷 " : ""}${esc(s)} · ${dmy(o.sup[s].d)}</small></div><small class="${i === 0 ? "vin" : ""}">${fmt(o.sup[s].price)}</small></div>`).join("")}</div>`;
+    return `<div class="card"><div class="vr"><div class="vt"><div><b>${esc(k)}</b></div><small>${sub}</small></div><span style="text-align:right"><b>${fmt(a)}</b>${p ? `<br><small>${t("anVsPrev")} ${pctTxt(a, p, false)}</small>` : ""}</span></div>${sups.map((sp, i) => `<div class="vr sub"><div class="vt"><small>${esc(sp)} · ${dmy(o.sup[sp].d)}${i === 0 && sups.length > 1 ? ` <span class="cheap">${t("anCheap")}</span>` : ""}</small></div><small class="${i === 0 && sups.length > 1 ? "vin" : ""}">${fmt(Math.round(o.sup[sp].price))}</small></div>`).join("")}</div>`;
   }).join("");
 }
 // Foyda: savdo − xomashyo tannarxi − xarajatlar.
@@ -860,9 +865,13 @@ function profitCalc(m) {
   return { m, mS, mE, mK, sales, soldKg, raw, exp, profit: sales - raw - exp, costKg, norm: soldKgAll > 0 ? rawKgAll / soldKgAll : 0, avgPrice: rawKgAll > 0 ? rawSumAll / rawKgAll : 0 };
 }
 function anProfit() {
-  const ms = lastMonths(6); if (!VW.pm || !ms.includes(VW.pm)) VW.pm = ms[5];
+  // Ma'lumot bor hamma oylar (sotuv yoki kassa), yangisidan eskisiga
+  const seen = new Set(); salesRows().forEach(r => seen.add(ym(r.d))); expenseRows().forEach(r => seen.add(ym(r.d)));
+  const ms = [...seen].filter(x => /^\d{4}-\d{2}$/.test(x) && x <= ym(D.today)).sort().reverse();
+  if (!ms.length) return `<div class="card vempty">${t("notFound")}</div>`;
+  if (!VW.pm || !ms.includes(VW.pm)) VW.pm = ms[0];
   const P = profitCalc(VW.pm), go = `<i class="ti ti-chevron-right" style="color:var(--hint)"></i>`;
-  let h = `<div class="vch">${ms.map(x => `<span data-pm="${x}" class="${x === P.m ? "on" : ""}">${monName(x)}</span>`).join("")}</div>`;
+  let h = `<div class="vch hs">${ms.map(x => `<span data-pm="${x}" class="${x === P.m ? "on" : ""}">${monName(x)} ${x.slice(2, 4)}</span>`).join("")}</div>`;
   h += `<div class="card acard"><small>${t("anProfitHint")}</small>
     <div class="arow pd" data-pd="sales"><span>${t("anSales")}</span><b>${fmt(P.sales)}</b>${go}</div>
     <div class="arow pd" data-pd="raw"><span>− ${t("anRaw")}</span><b class="vout">${fmt(-Math.round(P.raw))}</b>${go}</div>
