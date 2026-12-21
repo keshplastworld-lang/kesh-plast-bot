@@ -134,6 +134,7 @@ input{font:inherit;color:inherit}
 .vin{color:var(--ok)}.vout{color:var(--danger)}
 .vload{text-align:center;color:var(--hint);padding:24px 0}.vlink{color:var(--accent);cursor:pointer}
 .vkv{cursor:default}.vkv .k{color:var(--hint);font-size:13px}
+.bal .dt{cursor:pointer}.rfb{color:var(--accent);font-weight:600;margin-left:4px}.rfi{color:var(--hint);margin-left:4px}
 .skel{height:50px;border-radius:14px;background:var(--soft);margin-bottom:10px;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.5}}
 .shake{animation:sh .35s}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -150,7 +151,7 @@ input{font:inherit;color:inherit}
   <div data-t="kassa" class="on"><i class="ti ti-cash"></i><span></span></div>
   <div data-t="sotuv"><i class="ti ti-shopping-cart"></i><span></span></div>
   <div data-t="kirim"><i class="ti ti-truck-delivery"></i><span></span></div>
-  <div data-t="view"><i class="ti ti-table"></i><span></span></div>
+  <div data-t="view"><i class="ti ti-chart-bar"></i><span></span></div>
 </div>
 <div class="ov" id="ov"><div class="sh"><div class="gr"></div>
   <div class="top"><div><b id="sht"></b><span class="ib" id="shc"><i class="ti ti-x"></i></span></div>
@@ -225,7 +226,7 @@ const item = () => ({ item: "", kg: "", price: "", open: true, sort: "" });
 function fresh(t) {
   const S = D.settings.values, O = D.lists.options;
   const first = (sec, f, pref) => { const o = (O[sec] && O[sec][f]) || []; return o.indexOf(pref) >= 0 ? pref : (o[0] || ""); };
-  if (t === "kassa") return { date: D.today, dir: mem.dir, cur: mem.cur, x2: false, dir2: "out", code: "", party: "", note: "", a1: "", a2: "" };
+  if (t === "kassa") return { date: D.today, dir: mem.dir, cur: mem.cur, x2: false, code: "", party: "", note: "", a1: "", a2: "" };
   if (t === "sotuv") return { date: D.today, type: first("sotuv", "type", S.sale), vid: first("sotuv", "vid", S.fact), party: "", items: [item()] };
   return { date: D.today, type: first("kirim", "type", S.in), status: first("kirim", "status", ""), vid: first("kirim", "vid", S.fact), party: "", items: [item()] };
 }
@@ -260,10 +261,12 @@ function txt(k, ic, l, ph, numeric, val) { return `<div class="row${bad[k] ? " b
 function dateWarn() { const diff = Math.round((new Date(D.today) - new Date(V[tab].date)) / 864e5); if (diff < 0) return warn(t("wFuture")); if (diff > D.settings.dateWarnDays) return warn(t("wOld", diff)); return ""; }
 const dateRow = () => `<div class="row first" data-dt="1"><div class="ic"><i class="ti ti-calendar"></i></div><span class="rl">${t("date")}</span><input type="date" data-in="date" max="${D.today}" value="${V[tab].date}"></div><div id="dw">${dateWarn()}</div>`;
 
+// Valyuta almashtirishda ikkinchi summa doim birinchisiga teskari: biri kirim bo'lsa, ikkinchisi chiqim
+const dir2Of = v => v.dir === "in" ? "out" : "in";
 function kassaWarn() {
   const v = V.kassa, c2 = v.cur === "UZS" ? "USD" : "UZS", out = { UZS: 0, USD: 0 }; let h = "";
   if (v.dir === "out") out[v.cur] += num(v.a1);
-  if (v.x2 && v.dir2 === "out") out[c2] += num(v.a2);
+  if (v.x2 && dir2Of(v) === "out") out[c2] += num(v.a2);
   if (out.UZS > D.balance.uzs) h += warn(t("wUzs"));
   if (out.USD > D.balance.usd) h += warn(t("wUsd"));
   if (v.x2) {
@@ -305,13 +308,13 @@ function render(keepScroll) {
   if (VIEW) return renderView();
   const v = V[tab], sc = $("sc"), top = sc.scrollTop, neg = isNeg(), O = D.lists.options[tab] || {}, S = D.settings.values;
   let h = pending.length ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
-  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? `<small class="rst">${savedDraft[tab] ? `<i class="ti ti-device-floppy"></i> ${t("draft")} · ` : ""}<u data-savedraft="1">${t("saveDraft")}</u> · <u data-reset="1">${t("clearForm")}</u></small>` : ""}</div><div class="gap"></div>`;
+  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? draftMark() : ""}</div><div class="gap"></div>`;
   if (tab === "kassa") {
-    h += `<div class="bal${stale ? " old" : ""}"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt">${stale === 1 ? `<i class="ti ti-refresh spin"></i> ${t("updating")}` : stale === 2 ? `<span style="color:var(--warn)">${t("notUpdated")}</span>` : t("asOf", dmy(D.balance.date))}</span></div>`;
+    h += `<div class="bal${stale ? " old" : ""}"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt" data-refresh="1">${stale === 1 ? `<i class="ti ti-refresh spin"></i> ${t("updating")}` : stale === 2 ? `<span style="color:var(--warn)">${t("notUpdated")}</span> <b class="rfb"><i class="ti ti-refresh"></i> ${t("refresh")}</b>` : `${t("asOf", dmy(D.balance.date))} <i class="ti ti-refresh rfi"></i>`}</span></div>`;
     h += `<div class="pill" data-k="dir"><div data-v="in" class="${v.dir === "in" ? "on" : ""}">${t("in")}</div><div data-v="out" class="${v.dir === "out" ? "on red" : ""}">${t("out")}</div></div>`;
     const c2 = v.cur === "UZS" ? "USD" : "UZS";
     h += `<div class="card"><div class="amt${bad.a1 ? " bad" : ""}${v.dir === "out" ? " neg" : ""}" id="f_a1"><input data-in="a1" data-num="1" inputmode="decimal" placeholder="0" value="${esc(v.a1)}">${chips("cur", [["UZS", t("som")], ["USD", t("dollar")]])}</div>`;
-    if (v.x2) h += `<div class="amt${bad.a2 ? " bad" : ""}${v.dir2 === "out" ? " neg" : ""}" id="f_a2" style="border-top:.5px solid var(--line)"><small>${t("second", c2 === "USD" ? t("dollar") : t("som"))}</small><input data-in="a2" data-num="1" inputmode="decimal" placeholder="0" value="${esc(v.a2)}">${chips("dir2", [["in", t("in")], ["out", t("out")]])}</div>`;
+    if (v.x2) h += `<div class="amt${bad.a2 ? " bad" : ""}${dir2Of(v) === "out" ? " neg" : ""}" id="f_a2" style="border-top:.5px solid var(--line)"><small>${t("second", c2 === "USD" ? t("dollar") : t("som"))} · <b class="${dir2Of(v) === "out" ? "vout" : "vin"}">${dir2Of(v) === "out" ? t("out") : t("in")}</b></small><input data-in="a2" data-num="1" inputmode="decimal" placeholder="0" value="${esc(v.a2)}"><div class="hint" style="margin-top:4px">${t("x2Hint")}</div></div>`;
     h += `<div id="kw">${kassaWarn()}</div></div>`;
     h += `<div class="add" data-act="${v.x2 ? "x2off" : "x2on"}">${v.x2 ? t("removeSecond") : t("addSecond")}</div>`;
     const codes = allCodes(), cinfo = codes[v.code];
@@ -352,8 +355,14 @@ function setVal(k, val) { const [a, i] = k.split(":"); if (i !== undefined) V[ta
 const savedDraft = {};
 function markDraft() { draft[tab] = true; }
 function clearDraft(t) { draft[t] = false; savedDraft[t] = false; Store.del("draft_" + t); }
+// Sarlavha yonidagi yozuv: saqlangan qoralama o'zgarmagan bo'lsa — "qoralama · tozalash",
+// yangi yoki o'zgargan bo'lsa — "qoralamaga saqlab chiqish · tozalash"
+function draftMark() {
+  const same = savedDraft[tab] && savedDraft[tab] === JSON.stringify(V[tab]);
+  return `<small class="rst">${same ? `<i class="ti ti-device-floppy"></i> ${t("draft")}` : `<u data-savedraft="1">${t("saveDraft")}</u>`} · <u data-reset="1">${t("clearForm")}</u></small>`;
+}
 function saveDraftsAndClose() {
-  SECTIONS.forEach(s => { if (isDirty(s)) { Store.set("draft_" + s, JSON.stringify(V[s])); savedDraft[s] = true; } });
+  SECTIONS.forEach(s => { if (isDirty(s)) { const j = JSON.stringify(V[s]); Store.set("draft_" + s, j); savedDraft[s] = j; } });
   hap("n", "success"); toast(t("draftSaved"));
   try { if (inTg) tg.disableClosingConfirmation(); } catch (e) {}
   setTimeout(() => { try { inTg ? tg.close() : null; } catch (e) {} }, 700);
@@ -364,7 +373,7 @@ function liveUpd(k) {
   if (i !== undefined) { const it = V[tab].items[+i], neg = isNeg(); const e = $("is_" + i); if (e) e.textContent = (neg ? "−" : "") + fmt(num(it.kg) * num(it.price)) + " " + t("som"); gtUpd(); }
   if (tab === "kassa" && $("kw")) $("kw").innerHTML = kassaWarn();
   if (k === "date" && $("dw")) $("dw").innerHTML = dateWarn();
-  const tt = $("sc").querySelector(".ttl"); if (tt && isDirty(tab) && !tt.querySelector("small")) { tt.insertAdjacentHTML("beforeend", `<small class="rst">${savedDraft[tab] ? `<i class="ti ti-device-floppy"></i> ${t("draft")} · ` : ""}<u data-savedraft="1">${t("saveDraft")}</u> · <u data-reset="1">${t("clearForm")}</u></small>`); tt.querySelector("[data-reset]").onclick = resetForm; tt.querySelector("[data-savedraft]").onclick = saveDraftsAndClose; }
+  const tt = $("sc").querySelector(".ttl"), oldM = tt && tt.querySelector("small"); if (oldM) oldM.remove(); if (tt && isDirty(tab)) { tt.insertAdjacentHTML("beforeend", draftMark()); tt.querySelector("[data-reset]").onclick = resetForm; const sd = tt.querySelector("[data-savedraft]"); if (sd) sd.onclick = saveDraftsAndClose; }
 }
 function numFmt(el) { let raw = el.value.replace(/\./g, ",").replace(/[^\d,]/g, ""); const p = raw.split(","); let i = p[0], d = p.length > 1 ? p.slice(1).join("") : undefined; i = (i || "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, " "); el.value = d !== undefined ? i + "," + d.slice(0, 3) : i; }
 
@@ -381,6 +390,7 @@ function bind() {
   document.querySelectorAll("#sc [data-pick]").forEach(r => r.onclick = e => { const c = e.target.closest("[data-clr]"); if (c) { e.stopPropagation(); clearField(c.dataset.clr); return; } openSheet(r.dataset.pick); });
   const rsf = $("sc").querySelector("[data-reset]"); if (rsf) rsf.onclick = resetForm;
   const sdf = $("sc").querySelector("[data-savedraft]"); if (sdf) sdf.onclick = saveDraftsAndClose;
+  const rfr = $("sc").querySelector("[data-refresh]"); if (rfr) rfr.onclick = manualRefresh;
   document.querySelectorAll("#sc [data-iz]").forEach(c => c.onclick = () => { V.kassa.note = c.dataset.iz; V.kassa.noteAuto = false; delete bad.note; hap("sel"); markDraft(); render(1); });
   document.querySelectorAll("#sc [data-del]").forEach(c => c.onclick = e => { e.stopPropagation(); const v = V[tab]; v.items.splice(+c.dataset.del, 1); if (!v.items.length) v.items.push(item()); markDraft(); render(1); });
   document.querySelectorAll("#sc [data-open]").forEach(c => c.onclick = () => { V[tab].items.forEach((it, j) => it.open = j === +c.dataset.open); render(1); });
@@ -474,7 +484,7 @@ function collect() {
     const c2 = v.cur === "UZS" ? "USD" : "UZS", a = { inUzs: 0, outUzs: 0, inUsd: 0, outUsd: 0 };
     const put = (dir, cur, val) => { a[(dir === "in" ? "in" : "out") + (cur === "UZS" ? "Uzs" : "Usd")] += num(val); };
     if (!num(v.a1)) need.push("a1"); else put(v.dir, v.cur, v.a1);
-    if (v.x2) { if (!num(v.a2)) need.push("a2"); else put(v.dir2, c2, v.a2); }
+    if (v.x2) { if (!num(v.a2)) need.push("a2"); else put(dir2Of(v), c2, v.a2); }
     if (!v.code) need.push("code"); if (!String(v.note || "").trim()) need.push("note");
     data = { date: v.date, code: v.code, party: v.party, note: v.note, a };
   } else {
@@ -510,7 +520,7 @@ function setBusy(on) {
   else { $("saveBtn").classList.toggle("busy", on); $("saveBtn").innerHTML = on ? `<i class="ti ti-loader-2"></i> ${t("saving")}` : (isNeg() ? t("saveReturn") : t("save")); }
 }
 function applyEntry(sec, req, entry) {
-  changedLocal = true; VW.data = {}; VW.hist = {}; // yangi yozuvdan keyin ko'rish ma'lumoti qayta olinadi
+  changedLocal = true; VW.hist = {}; vPrefetched = false; setTimeout(vPrefetch, 1500); // yangi yozuvdan keyin ko'rish ma'lumoti orqada yangilanadi
   D.log = D.log.filter(e => e.clientId !== entry.clientId); D.log.unshift(entry);
   if (sec === "kassa" && entry.delta && entry.status === "yozildi") { D.balance.uzs += entry.delta.uzs; D.balance.usd += entry.delta.usd; if (req.data.date > D.balance.date) D.balance.date = req.data.date; }
   if (sec !== "kassa") req.data.items.forEach(it => { D.lastPrices[sec][req.data.party + "|" + it.item] = it.price; });
@@ -540,7 +550,7 @@ function closeFull() { screen = "form"; $("full").style.display = "none"; backBt
 function clearForm(sec) { clearDraft(sec); V[sec] = fresh(sec); render(); }
 
 async function doUndo(clientId) {
-  changedLocal = true; VW.data = {}; VW.hist = {};
+  changedLocal = true; VW.hist = {}; vPrefetched = false; setTimeout(vPrefetch, 1500);
   try {
     const before = D.log.find(e => e.clientId === clientId);
     const r = await api("undo", { clientId });
@@ -587,7 +597,7 @@ document.addEventListener("click", e => {
 
 // ---------- Ko'rish (faqat o'qish): yozuvlar, qarzlar, qoldiq ----------
 let VIEW = false;
-const VW = { hist: {}, mode: "rows", sec: "kassa", per: "month", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
+const VW = { hist: {}, mode: "rows", sec: "kassa", per: "week", from: "", to: "", q: "", f: {}, data: {}, show: 100, debts: null, dq: "", loading: false, err: "" };
 const VIEW_SHOW_STEP = 100, FILTER_MAX_VALUES = 60;
 function addDays(s, n) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function vRange() {
@@ -598,13 +608,37 @@ function vRange() {
   if (VW.per === "custom") return [VW.from, VW.to];
   return ["", ""];
 }
-const vKey = () => { const [a, b] = vRange(); return VW.sec + "|" + a + "|" + b; };
+// Har bo'limning HAMMA yozuvlari bir marta yuklanadi va telefonda saqlanadi; davr, filtr va qidiruv
+// telefonning o'zida bajariladi — tugma bosilganda serverni kutish yo'q.
+const vStoreKey = sec => "kpb_view_" + ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "x") + "_" + sec;
+function vAll(sec) {
+  if (VW.data[sec]) return VW.data[sec];
+  try { const c = JSON.parse(localStorage.getItem(vStoreKey(sec)) || "null"); if (c) { c.old = true; VW.data[sec] = c; } } catch (e) {}
+  return VW.data[sec] || null;
+}
+// Tanlangan davrdagi qatorlar (eng yangisi birinchi)
+function vData(sec) {
+  const all = vAll(sec); if (!all) return null;
+  const [a, b] = vRange(), di = all.fields.date;
+  if (!a && !b) return all;
+  return Object.assign({}, all, { rows: all.rows.filter(r => { const d = String(r[di + 1]); return (!a || d >= a) && (!b || d <= b); }) });
+}
+const vLoadingSec = {};
+async function vFetch(sec) {
+  if (vLoadingSec[sec]) return vLoadingSec[sec];
+  return (vLoadingSec[sec] = (async () => {
+    try {
+      const d = await api("view", { section: sec });
+      VW.data[sec] = d; try { localStorage.setItem(vStoreKey(sec), JSON.stringify(d)); } catch (e) {}
+      if (VIEW) renderView();
+    } finally { delete vLoadingSec[sec]; }
+  })());
+}
 async function vLoad(force) {
-  const k = vKey();
-  if (VW.data[k] && !force) return;
-  VW.loading = true; VW.err = ""; renderView();
-  try { const [a, b] = vRange(); VW.data[k] = await api("view", { section: VW.sec, from: a, to: b }); }
-  catch (e) { VW.err = e.message; }
+  const sec = VW.mode === "bal" ? "kassa" : VW.sec;
+  if (vAll(sec) && !vAll(sec).old && !force) return renderView();
+  VW.err = ""; if (!vAll(sec)) { VW.loading = true; renderView(); }
+  try { await vFetch(sec); } catch (e) { if (!vAll(sec)) VW.err = e.message; else toast(t("notUpdatedLong")); }
   VW.loading = false; if (VIEW) renderView();
 }
 // Qarzlar ro'yxati forma ochilganda kelgan ma'lumotdan tuziladi — serverga alohida so'rov yo'q, darhol chiqadi
@@ -613,16 +647,11 @@ function vBuildDebts() {
   const lp = D.lastPay || {}, g = D.lists.codeGroups.find(x => x.group === D.settings.customerGroup);
   VW.debts = (g ? g.items : []).map(x => ({ code: x.code, name: x.name, debt: Math.round(D.debts[x.code] || 0), last: lp[x.code] || "" })).sort((a, b) => b.debt - a.debt);
 }
-// Joriy oyning yozuvlari forma ochilgandan keyin orqada oldindan yuklab qo'yiladi
+// Forma ochilgach, uchala bo'lim yozuvlari orqada yangilab qo'yiladi
 let vPrefetched = false;
 async function vPrefetch() {
   if (vPrefetched) return; vPrefetched = true;
-  const from = D.today.slice(0, 8) + "01", to = D.today;
-  for (const sec of SECTIONS) {
-    const k = sec + "|" + from + "|" + to;
-    if (VW.data[k]) continue;
-    try { VW.data[k] = await api("view", { section: sec, from, to }); if (VIEW) renderView(); } catch (e) { return; }
-  }
+  for (const sec of SECTIONS) { try { await vFetch(sec); } catch (e) { return; } }
 }
 const num0 = x => typeof x === "number" ? x : (parseFloat(String(x).replace(/\s/g, "").replace(",", ".")) || 0);
 // Filtr qilsa bo'ladigan ustunlar: matnli, takrorlanadigan qiymatlari ko'p bo'lmaganlar (sana va raqamlar emas)
@@ -692,7 +721,7 @@ function renderView() {
   $("todayBar").style.display = "none"; mainBtn();
 }
 function vRowsHtml() {
-  const d = VW.data[vKey()]; if (!d) return "";
+  const d = vData(VW.sec); if (!d) return "";
   const cols = vFilterCols(d), rows = vRows(d);
   let h = `<div class="vtools"><div class="vsearch"><i class="ti ti-search"></i><input data-vq="1" placeholder="${t("search")}" value="${esc(VW.q)}"></div><span class="vfb" data-vf="1"><i class="ti ti-filter"></i> ${t("vFilter")}${Object.keys(VW.f).length ? ` (${Object.keys(VW.f).length})` : ""}</span></div>`;
   const act = Object.keys(VW.f); if (act.length) h += `<div class="vch">${act.map(i => `<span class="on" data-vfx="${i}">${esc(d.headers[i])}: ${esc(lab(VW.f[i]))} <i class="ti ti-x"></i></span>`).join("")}<span data-vfx="all">${t("vClearAll")}</span></div>`;
@@ -714,7 +743,7 @@ function vDebtsHtml() {
   return h;
 }
 function vBalHtml() {
-  const k = VW.sec; VW.sec = "kassa"; const d = VW.data[vKey()]; VW.sec = k;
+  const d = vData("kassa");
   let h = `<div class="bal"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span></div>`;
   if (!d) return h;
   const F = d.fields, days = {};
@@ -729,7 +758,7 @@ function vSheet(title, html, bindFn) {
   $("shl").innerHTML = html; $("ov").style.display = "flex"; if (bindFn) bindFn($("shl")); backBtn(); mainBtn();
 }
 function vOpenRow(rowNum) {
-  const d = VW.data[vKey()]; const r = d && d.rows.find(x => x[0] === rowNum); if (!r) return;
+  const d = vAll(VW.sec); const r = d && d.rows.find(x => x[0] === rowNum); if (!r) return;
   const val = x => typeof x === "number" ? fmt(x) : (/^\d{4}-\d{2}-\d{2}$/.test(String(x)) ? dmy(x) : String(x));
   vSheet(t("vRowTitle", TITLE(VW.sec), rowNum), d.headers.map((hd, i) => r[i + 1] === "" ? "" : `<div class="it vkv"><span class="k">${esc(hd)}</span><span>${esc(val(r[i + 1]))}</span></div>`).join(""));
 }
@@ -744,7 +773,10 @@ async function vOpenHistory(code) {
   const x = (VW.debts || []).find(z => z.code === code); if (!x) return;
   vSheet(x.name + " — " + code, `<div class="vload"><i class="ti ti-loader-2 spin"></i> ${t("vLoading")}</div>`);
   try {
-    const hres = VW.hist[code] || (VW.hist[code] = await api("history", { code })), k = hres.kassa, s = hres.sotuv; // bitta so'rov, keyin eslab qolinadi
+    // Yozuvlar telefonda bo'lsa — darhol shu yerda; bo'lmasa serverdan bitta so'rov
+    const byCode = sec => { const a = vAll(sec), ci = a && a.fields.code; return a && ci !== undefined ? Object.assign({}, a, { rows: a.rows.filter(r => String(r[ci + 1]) === code) }) : null; };
+    let k = byCode("kassa"), s = byCode("sotuv");
+    if (!k || !s) { const hres = VW.hist[code] || (VW.hist[code] = await api("history", { code })); k = hres.kassa; s = hres.sotuv; }
     const ev = [];
     k.rows.forEach(r => { const F = k.fields, p = num0(r[F.inUzs + 1]) - num0(r[F.outUzs + 1]), u = num0(r[F.inUsd + 1]) - num0(r[F.outUsd + 1]); ev.push({ d: r[F.date + 1], l: t("vPay") + (r[F.note + 1] ? " · " + r[F.note + 1] : ""), a: (p ? fmt(p) : "") + (u ? (p ? " / " : "") + "$" + fmt(u) : ""), c: "vin" }); });
     s.rows.forEach(r => { const F = s.fields, neg = String(r[F.type + 1]) === D.settings.values.ret; ev.push({ d: r[F.date + 1], l: (neg ? lab(D.settings.values.ret) : lab(D.settings.values.sale)) + " · " + r[F.item + 1], a: (neg ? "−" : "") + fmt(num0(r[F.amount + 1])), c: neg ? "vin" : "vout" }); });
@@ -772,8 +804,7 @@ function vBind() {
 let vqT = null;
 function vRefresh(force) {
   if (VW.mode === "debts") return vLoadDebts();
-  if (VW.mode === "bal") { const k = VW.sec; VW.sec = "kassa"; const p = vLoad(force); VW.sec = k; renderView(); return p; }
-  renderView(); return vLoad(force);
+  return vLoad(force);
 }
 function openView() { VIEW = true; closeSheet(); vRefresh(); }
 
@@ -835,6 +866,26 @@ function splashEnd(name) {
   if (name) { const st = $("splSt"); st.classList.remove("in"); void st.offsetWidth; st.textContent = t("welcome", name.split(/\s+/)[0]); st.classList.add("in"); wait = 900; }
   setTimeout(() => { e.classList.add("out"); setTimeout(() => e.remove(), 300); }, wait);
 }
+// Serverdan yangi ma'lumotni olib, formaga qo'yadi. Qoldiq yonidagi ⟳ ham shuni chaqiradi.
+let initKey = "", refreshing = false;
+function fetchFresh(ck, p) {
+  if (ck) initKey = ck;
+  refreshing = true; stale = 1; if (D) render(1);
+  const applyFresh = d => {
+    if (changedLocal) { changedLocal = false; return api("init").then(applyFresh); } // orada yozuv bo'ldi — yangisini qayta olamiz
+    D = d; stale = 0; refreshing = false; saveQuotes(d); VW.debts = null; VW.hist = {}; vPrefetched = false; setTimeout(vPrefetch, 300);
+    try { localStorage.setItem(initKey, JSON.stringify(d)); } catch (e) {}
+    paintUser();
+    SECTIONS.forEach(s => { if (!isDirty(s) && !draft[s]) V[s] = fresh(s); });
+    const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(1);
+  };
+  return (p || api("init")).then(applyFresh).catch(e => {
+    refreshing = false;
+    if (e.code === "NOT_ALLOWED") { try { localStorage.removeItem(initKey); } catch (x) {} denied(e); return; }
+    stale = 2; render(1); toast(t("notUpdatedLong") + (e && e.message ? " (" + e.message + ")" : ""));
+  });
+}
+function manualRefresh() { if (refreshing) return; hap("sel"); changedLocal = false; fetchFresh(); }
 let changedLocal = false, stale = 0; // stale: 0 yangi, 1 yangilanmoqda, 2 yangilanmadi
 async function start() {
   $("co").textContent = CFG.companyName || "";
@@ -853,22 +904,12 @@ async function start() {
     const now = localToday();
     if (cached.today !== now) { cached.today = now; cached.log = []; }
     D = cached; stale = 1; await setup();
-    const applyFresh = d => {
-      if (changedLocal) { changedLocal = false; return api("init").then(applyFresh); } // orada yozuv bo'ldi — yangisini qayta olamiz
-      D = d; stale = 0; saveQuotes(d); VW.debts = null; VW.hist = {}; vPrefetched = false; setTimeout(vPrefetch, 300); try { localStorage.setItem(ck, JSON.stringify(d)); } catch (e) {}
-      paintUser();
-      SECTIONS.forEach(s => { if (!isDirty(s) && !draft[s]) V[s] = fresh(s); });
-      const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(1);
-    };
     changedLocal = false;
-    freshP.then(applyFresh).catch(e => {
-      if (e.code === "NOT_ALLOWED") { try { localStorage.removeItem(ck); } catch (x) {} denied(e); return; }
-      stale = 2; render(1); toast(t("notUpdatedLong"));
-    });
+    fetchFresh(ck, freshP);
     return;
   }
   try {
-    D = await freshP; saveQuotes(D); setTimeout(vPrefetch, 300); try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
+    initKey = ck; D = await freshP; saveQuotes(D); setTimeout(vPrefetch, 300); try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {}
   } catch (e) {
     if (e.code === "NOT_ALLOWED") { denied(e); return; }
     fatal(`<div class="center" style="font-size:17px;font-weight:600;margin-bottom:8px">${t("loadFail")}</div><div class="center muted">${esc(e.message)}</div><button class="btn" style="margin-top:16px" onclick="location.reload()">${t("retry")}</button>`); return;
@@ -888,7 +929,7 @@ async function setup() {
   for (const s of SECTIONS) {
     V[s] = fresh(s);
     const d = await Store.get("draft_" + s);
-    if (d) { try { const o = JSON.parse(d); if (o && typeof o === "object") { V[s] = Object.assign(fresh(s), o); draft[s] = true; savedDraft[s] = true; } } catch (e) {} }
+    if (d) { try { const o = JSON.parse(d); if (o && typeof o === "object") { V[s] = Object.assign(fresh(s), o); draft[s] = true; savedDraft[s] = JSON.stringify(V[s]); } } catch (e) {} }
   }
   const p = await Store.get("pending"); try { pending = p ? JSON.parse(p) : []; } catch (e) { pending = []; }
   $("nav").style.display = "flex"; $("todayBar").style.display = "flex";
