@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261221i"></script>
-<script src="i18n.js?v=20261221i"></script>
+<script src="config.js?v=20261222b"></script>
+<script src="i18n.js?v=20261222b"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -90,6 +90,8 @@ input{font:inherit;color:inherit}
 .center{text-align:center}.muted{color:var(--sub);font-size:14px}
 .banner{display:flex;gap:8px;align-items:center;background:var(--warnbg);color:var(--warn);font-size:13px;padding:9px 12px;border-radius:12px;margin:8px 0 10px}
 .banner b{margin-left:auto;cursor:pointer;color:var(--link);white-space:nowrap}
+.today.st{font-size:14px}.today .sw{color:var(--sub)}.today .so{color:var(--ok,#2e9d5b);font-weight:600}.today .se{color:var(--danger)}.today small{color:var(--sub);margin-left:4px}
+.lt .sw{color:var(--sub)}.lt .se{color:var(--danger)}
 .spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .bal.old b{opacity:.45}
 [data-dt]{cursor:pointer}
@@ -218,6 +220,8 @@ const cap = s => lat(s).replace(/(^|[\s"(])([a-z])/g, (m, a, b) => a + b.toUpper
 const Store = {
   get(k) { return new Promise(res => { try { if (inTg && tg.CloudStorage) tg.CloudStorage.getItem(k, (e, v) => res(e ? null : v)); else res(localStorage.getItem(k)); } catch (e) { res(null); } }); },
   set(k, v) { try { if (inTg && tg.CloudStorage) tg.CloudStorage.setItem(k, v, () => {}); else localStorage.setItem(k, v); } catch (e) {} },
+  getMany(ks) { return new Promise(res => { const loc = () => res(Object.fromEntries(ks.map(k => [k, localStorage.getItem(k)])));
+    try { if (inTg && tg.CloudStorage && tg.CloudStorage.getItems) tg.CloudStorage.getItems(ks, (e, v) => e ? loc() : res(v || {})); else loc(); } catch (e) { res({}); } }); },
   del(k) { try { if (inTg && tg.CloudStorage) tg.CloudStorage.removeItem(k, () => {}); else localStorage.removeItem(k); } catch (e) {} },
 };
 
@@ -325,7 +329,7 @@ function render(keepScroll) {
   if (!D) return;
   if (VIEW) return renderView();
   const v = V[tab], sc = $("sc"), top = sc.scrollTop, neg = isNeg(), O = D.lists.options[tab] || {}, S = D.settings.values;
-  let h = pending.length ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
+  let h = pending.length && pendOff ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
   h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? draftMark() : ""}</div><div class="gap"></div>`;
   if (tab === "kassa") {
     h += `<div class="bal${stale ? " old" : ""}"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt" data-refresh="1">${stale === 1 ? `<i class="ti ti-refresh spin"></i> ${t("updating")}` : stale === 2 ? `<span style="color:var(--warn)">${t("notUpdated")}</span> <b class="rfb"><i class="ti ti-refresh"></i> ${t("refresh")}</b>` : `${t("asOf", dmy(D.balance.date))} <i class="ti ti-refresh rfi"></i>`}</span></div>`;
@@ -350,7 +354,7 @@ function render(keepScroll) {
 }
 
 function navDots() { $("nav").querySelectorAll("div[data-t]").forEach(n => { let d = n.querySelector(".dot"); if (isDirty(n.dataset.t) && n.dataset.t !== tab) { if (!d) { d = document.createElement("span"); d.className = "dot"; n.appendChild(d); } } else if (d) d.remove(); }); }
-function todayBar() { const n = D.log.filter(e => e.section === tab).length; $("todayBar").innerHTML = `<span><i class="ti ti-list"></i> ${t("today", n)}</span><i class="ti ti-chevron-up"></i>`; }
+function todayBar() { if ($("todayBar").classList.contains("st")) return; const n = D.log.filter(e => e.section === tab).length; $("todayBar").innerHTML = `<span><i class="ti ti-list"></i> ${t("today", n)}</span><i class="ti ti-chevron-up"></i>`; }
 
 function mainBtn() {
   const neg = isNeg(), text = neg ? t("saveReturn") : t("save");
@@ -479,8 +483,10 @@ function leftSec(e) { return e.undoUntil ? Math.max(0, Math.floor((e.undoUntil -
 function showLog() {
   sk = null; $("sht").textContent = t("todayTitle", TITLE(tab)); $("shq").style.display = "none";
   const list = D.log.filter(e => e.section === tab);
-  $("shl").innerHTML = list.length ? list.map(e => { const l = e.status === "yozildi" ? leftSec(e) : 0; const off = e.status !== "yozildi";
-    return `<div class="it${off ? " off" : ""}" style="cursor:default"><span>${esc(e.summary)}<span class="lt">${esc(e.time)} · ${esc(e.mine ? t("you") : e.who)}${off ? " · " + t("cancelled") : ""}</span></span><span style="text-align:right;font-size:14px">${esc(e.amount)}${l ? `<br><span data-undo="${esc(e.clientId)}" style="color:var(--danger);font-size:13px;cursor:pointer;display:inline-block;padding:8px 0">${t("undo")} · ${mmss(l)}</span>` : ""}</span></div>`; }).join("") : `<div class="gl">${t("noEntries")}</div>`;
+  $("shl").innerHTML = list.length ? list.map(e => { const l = e.status === "yozildi" ? leftSec(e) : 0;
+    const wait = e.status === ST_WAIT, er = e.status === ST_ERR, off = !wait && !er && e.status !== "yozildi";
+    const st = wait ? ` · <span class="sw"><i class="ti ti-loader-2 spin"></i> ${t("waiting")}</span>` : er ? ` · <span class="se">⚠ ${esc(e.err || t("failed"))}</span>` : off ? " · " + t("cancelled") : "";
+    return `<div class="it${off ? " off" : ""}" style="cursor:default"><span>${esc(e.summary)}<span class="lt">${esc(e.time)} · ${esc(e.mine ? t("you") : e.who)}${st}</span></span><span style="text-align:right;font-size:14px">${esc(e.amount)}${l ? `<br><span data-undo="${esc(e.clientId)}" style="color:var(--danger);font-size:13px;cursor:pointer;display:inline-block;padding:8px 0">${t("undo")} · ${mmss(l)}</span>` : ""}</span></div>`; }).join("") : `<div class="gl">${t("noEntries")}</div>`;
   $("shl").querySelectorAll("[data-undo]").forEach(u => u.onclick = async () => { await doUndo(u.dataset.undo); showLog(); });
   $("ov").style.display = "flex"; backBtn(); mainBtn();
 }
@@ -514,63 +520,109 @@ function collect() {
   return { need, data };
 }
 
+// Saqlash: forma darhol tozalanadi, yozuv orqada yuboriladi. Pastki qatorda "Saqlanmoqda…" → "✓ Saqlandi".
 async function save() {
-  if (busy || !D) return;
+  if (!D) return;
   const { need, data } = collect(); bad = {};
   if (need.length) {
     need.forEach(k => bad[k] = 1); render(1); hap("n", "error");
     const f = $(fid(need[0])) || $("dw"); if (f) { f.scrollIntoView({ block: "center", behavior: "smooth" }); f.classList.add("shake"); }
     $("err").textContent = t("fillRed"); return;
   }
-  if (!V[tab].clientId) V[tab].clientId = uuid();
-  const req = { section: tab, clientId: V[tab].clientId, data };
-  busy = true; setBusy(true);
+  const sec = tab, keep = V[sec];
+  const req = { section: sec, clientId: keep.clientId || uuid(), data };
+  const loc = localEntry(req);
+  D.log = D.log.filter(e => e.clientId !== req.clientId); D.log.unshift(loc);
+  queuePending(req); hap("n", "success");
+  clearDraft(sec); const n = fresh(sec); n.date = keep.date; V[sec] = n; render();
+  strip("wait", loc.summary);
+  sendQueue();
+}
+// Hali serverdan javob kelmagan yozuv — "Bugun" ro'yxatida ⏳ bilan turadi
+function localEntry(req) {
+  const d = req.data, codes = allCodes(); let summary, amount;
+  if (req.section === "kassa") {
+    summary = d.note + " · " + (d.party || (codes[d.code] || {}).name || d.code);
+    const u = d.a.inUzs - d.a.outUzs, $u = d.a.inUsd - d.a.outUsd;
+    amount = [u ? fmt(u) + " UZS" : "", $u ? "$" + fmt($u) : ""].filter(Boolean).join(" · ");
+  } else {
+    summary = d.party + " · " + d.items[0].item + (d.items.length > 1 ? " +" + (d.items.length - 1) : "");
+    amount = fmt(d.items.reduce((a, it) => a + it.kg * it.price, 0)) + " UZS";
+  }
+  const n = new Date();
+  return { clientId: req.clientId, section: req.section, summary, amount, status: ST_WAIT, mine: true, who: D.user.name, time: String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0"), rows: "" };
+}
+const ST_WAIT = "_wait", ST_ERR = "_err";
+// Navbatdagi yozuvlar ketma-ket yuboriladi (bir vaqtda bitta so'rov)
+let sending = false, pendOff = false; // pendOff: internet yo'qligi sababli navbatda qolgan
+async function sendQueue() {
+  if (sending) return; sending = true;
   try {
-    const r = await api("save", req);
-    afterSave(tab, req, r.entry);
-  } catch (e) {
-    if (e.network) { queuePending(req); toast(t("offlineSaved")); clearForm(tab); }
-    else { hap("n", "error"); toast(e.message); }
-  } finally { busy = false; setBusy(false); }
+    while (pending.length) {
+      const req = pending[0];
+      try {
+        const r = await api("save", req);
+        pending.shift(); Store.set("pending", JSON.stringify(pending)); pendOff = false;
+        applyEntry(req.section, req, r.entry); strip("ok");
+      } catch (e) {
+        if (e.network) { pendOff = true; strip("off"); break; } // internet qaytganda yana yuboriladi
+        pending.shift(); Store.set("pending", JSON.stringify(pending));
+        failEntry(req, e.message);
+      }
+    }
+  } finally { sending = false; render(1); }
+}
+// Server qabul qilmagan yozuv: ⚠ bilan qoladi, forma bo'sh bo'lsa ma'lumot qaytariladi
+function failEntry(req, msg) {
+  hap("n", "error");
+  D.log = D.log.map(e => e.clientId === req.clientId ? Object.assign({}, e, { status: ST_ERR, err: msg }) : e);
+  const sec = req.section, f = fresh(sec); f.date = V[sec].date;
+  if (JSON.stringify(V[sec]) === JSON.stringify(f)) { V[sec] = Object.assign(fresh(sec), backToForm(req)); }
+  strip("err", msg); render(1);
+}
+function backToForm(req) {
+  const d = req.data, o = { clientId: req.clientId, date: d.date };
+  if (req.section === "kassa") {
+    Object.assign(o, { code: d.code, party: d.party, note: d.note });
+    const a = d.a, ent = [["in", "UZS", a.inUzs], ["out", "UZS", a.outUzs], ["in", "USD", a.inUsd], ["out", "USD", a.outUsd]].filter(x => x[2]);
+    if (ent[0]) Object.assign(o, { dir: ent[0][0], cur: ent[0][1], a1: fmt(ent[0][2]) });
+    if (ent[1]) Object.assign(o, { x2: true, a2: fmt(ent[1][2]) });
+  } else Object.assign(o, { type: d.type, vid: d.vid, party: d.party, status: d.status, items: d.items.map(it => ({ item: it.item, kg: fmt(it.kg), price: fmt(it.price), sort: it.sort })) });
+  return o;
+}
+// Pastki qator holati: wait — saqlanmoqda, ok — saqlandi, off — internet yo'q, err — xato
+let stripTimer = null;
+function strip(kind, x) {
+  const b = $("todayBar"); clearTimeout(stripTimer);
+  const html = { wait: `<span class="sw"><i class="ti ti-loader-2 spin"></i> ${t("savingStrip")} <small>${esc(x || "")}</small></span>`,
+    ok: `<span class="so"><i class="ti ti-circle-check"></i> ${t("savedStrip")}</span>`,
+    off: `<span class="sw"><i class="ti ti-cloud-off"></i> ${t("offlineSaved")}</span>`,
+    err: `<span class="se"><i class="ti ti-alert-triangle"></i> ${esc(x || "")}</span>` }[kind];
+  b.innerHTML = html; b.classList.add("st");
+  if (kind === "wait" || (kind === "ok" && pending.length)) return;
+  stripTimer = setTimeout(() => { b.classList.remove("st"); todayBar(); }, kind === "err" ? 5000 : 2500);
 }
 function setBusy(on) {
   if (inTg && tg.MainButton) { on ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress(); tg.MainButton.setParams({ is_active: !on }); }
   else { $("saveBtn").classList.toggle("busy", on); $("saveBtn").innerHTML = on ? `<i class="ti ti-loader-2"></i> ${t("saving")}` : (isNeg() ? t("saveReturn") : t("save")); }
 }
+function markViewOld(sec) { // Hisobotlar ochilganda shu bo'lim qayta olinadi (orqada darhol so'rov yuborilmaydi)
+  const d = VW.data[sec]; if (d) d.old = true; VW.an = VW.an; vPrefetched = true;
+}
 function applyEntry(sec, req, entry) {
-  changedLocal = true; vPrefetched = false; setTimeout(vPrefetch, 1500); // yangi yozuvdan keyin ko'rish ma'lumoti orqada yangilanadi
+  changedLocal = true; markViewOld(sec);
   D.log = D.log.filter(e => e.clientId !== entry.clientId); D.log.unshift(entry);
   if (sec === "kassa" && entry.delta && entry.status === "yozildi") { D.balance.uzs += entry.delta.uzs; D.balance.usd += entry.delta.usd; if (req.data.date > D.balance.date) D.balance.date = req.data.date; }
   if (sec !== "kassa") req.data.items.forEach(it => { D.lastPrices[sec][req.data.party + "|" + it.item] = it.price; });
-}
-function afterSave(sec, req, entry) {
-  applyEntry(sec, req, entry); hap("n", "success");
-  const keep = V[sec]; clearDraft(sec);
-  const rows = req.data.items ? req.data.items.length : 1;
-  let cells = [];
-  if (sec === "kassa") {
-    const a = req.data.a, codes = allCodes();
-    cells = [[t("date"), dmy(req.data.date)], [t("code"), (codes[req.data.code] || {}).name + " — " + req.data.code], [t("party"), req.data.party || "—"], [t("note"), req.data.note]];
-    if (a.inUzs) cells.push([t("inUzs"), fmt(a.inUzs)]); if (a.outUzs) cells.push([t("outUzs"), fmt(a.outUzs)]);
-    if (a.inUsd) cells.push([t("inUsd"), "$" + fmt(a.inUsd)]); if (a.outUsd) cells.push([t("outUsd"), "$" + fmt(a.outUsd)]);
-  } else {
-    cells = [[t("date"), dmy(req.data.date)], [sec === "sotuv" ? t("customer") : t("supplier"), req.data.party]].concat(req.data.items.map(it => [it.item, fmt(it.kg) + " kg × " + fmt(it.price)])).concat([[t("sumTotal"), entry.amount]]);
-  }
-  screen = "ok"; mainBtn();
-  $("full").innerHTML = `<div class="ck"><i class="ti ti-check"></i></div><div class="center" style="font-size:19px;font-weight:600">${t("saved")}</div><div class="center muted" style="margin:4px 0 14px">${t("nRecords", rows)}</div><div class="card"><table>${cells.map(c => `<tr><td style="color:var(--sub)">${esc(c[0])}</td><td style="text-align:right">${esc(c[1])}</td></tr>`).join("")}</table></div>${sec === "kassa" ? `<div class="bal" style="justify-content:center"><i class="ti ti-wallet"></i><span>${t("newBalance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span></div>` : ""}<button class="btn" id="again">${t("again")}</button><div class="btn2" id="und"></div>`;
-  $("full").style.display = "flex"; backBtn();
-  const tick = () => { const u = $("und"); if (!u) return; const e = D.log.find(x => x.clientId === entry.clientId); const l = e && e.status === "yozildi" ? leftSec(e) : 0; if (!l) { u.style.display = "none"; return; } u.textContent = t("undo") + " · " + mmss(l); };
-  tick(); const tm = setInterval(() => { if (screen !== "ok") { clearInterval(tm); return; } tick(); }, 1000);
-  $("again").onclick = () => { const n = fresh(sec); n.date = keep.date; if (sec !== "kassa") { n.party = keep.party; if (sec === "kirim") n.status = keep.status; } V[sec] = n; closeFull(); };
-  $("und").onclick = async () => { if (await doUndo(entry.clientId)) { V[sec] = fresh(sec); closeFull(); } };
 }
 function closeFull() { screen = "form"; $("full").style.display = "none"; backBtn(); render(); }
 function clearForm(sec) { clearDraft(sec); V[sec] = fresh(sec); render(); }
 
 async function doUndo(clientId) {
-  changedLocal = true; vPrefetched = false; setTimeout(vPrefetch, 1500);
+  changedLocal = true;
   try {
     const before = D.log.find(e => e.clientId === clientId);
+    if (before) markViewOld(before.section);
     const r = await api("undo", { clientId });
     if (before && before.section === "kassa" && before.delta) { D.balance.uzs -= before.delta.uzs; D.balance.usd -= before.delta.usd; }
     D.log = D.log.map(e => e.clientId === clientId ? r.entry : e);
@@ -580,14 +632,7 @@ async function doUndo(clientId) {
 
 // ---------- internet yo'qligida navbat ----------
 function queuePending(req) { pending = pending.filter(p => p.clientId !== req.clientId); pending.push(req); Store.set("pending", JSON.stringify(pending)); }
-async function resendPending() {
-  const list = pending.slice(); let okN = 0;
-  for (const req of list) {
-    try { const r = await api("save", req); applyEntry(req.section, req, r.entry); pending = pending.filter(p => p.clientId !== req.clientId); okN++; }
-    catch (e) { if (!e.network) { pending = pending.filter(p => p.clientId !== req.clientId); toast(t("notSent", e.message)); } else break; }
-  }
-  Store.set("pending", JSON.stringify(pending)); if (okN) { hap("n", "success"); toast(t("sentN", okN)); } render(1);
-}
+function resendPending() { sendQueue(); }
 
 // ---------- Telegram tugmalari ----------
 function backBtn() {
@@ -1087,7 +1132,7 @@ function splashEnd(name) {
   clearInterval(splTimer); const e = $("spl"); if (!e || e.classList.contains("out")) return;
   splPct(100);
   let wait = 250;
-  if (name) { const st = $("splSt"); st.classList.remove("in"); void st.offsetWidth; st.textContent = t("welcome", name.split(/\s+/)[0]); st.classList.add("in"); wait = 900; }
+  if (name) { const st = $("splSt"); st.classList.remove("in"); void st.offsetWidth; st.textContent = t("welcome", name.split(/\s+/)[0]); st.classList.add("in"); wait = stale ? 450 : 900; } // keshdan ochilsa salom qisqa
   setTimeout(() => { e.classList.add("out"); setTimeout(() => e.remove(), 300); }, wait);
 }
 // Serverdan yangi ma'lumotni olib, formaga qo'yadi. Qoldiq yonidagi ⟳ ham shuni chaqiradi.
@@ -1097,6 +1142,8 @@ function fetchFresh(ck, p) {
   refreshing = true; stale = 1; if (D) render(1);
   const applyFresh = d => {
     if (changedLocal) { changedLocal = false; return api("init").then(applyFresh); } // orada yozuv bo'ldi — yangisini qayta olamiz
+    const loc = D ? D.log.filter(e => (e.status === ST_WAIT || e.status === ST_ERR) && !d.log.some(x => x.clientId === e.clientId)) : [];
+    d.log = loc.concat(d.log);
     D = d; stale = 0; refreshing = false; saveQuotes(d); VW.debts = null; vPrefetched = false; setTimeout(vPrefetch, 300);
     try { localStorage.setItem(initKey, JSON.stringify(d)); } catch (e) {}
     paintUser();
@@ -1162,16 +1209,19 @@ function paintUser() {
 async function setup() {
   paintUser();
   splashEnd(D.user.name);
-  const m = await Store.get("mem"); try { if (m) mem = Object.assign(mem, JSON.parse(m)); } catch (e) {}
+  const st = await Store.getMany(["mem", "pending"].concat(SECTIONS.map(s => "draft_" + s))); // bitta so'rov
+  const m = st.mem; try { if (m) mem = Object.assign(mem, JSON.parse(m)); } catch (e) {}
   for (const s of SECTIONS) {
     V[s] = fresh(s);
-    const d = await Store.get("draft_" + s);
+    const d = st["draft_" + s];
     if (d) { try { const o = JSON.parse(d); if (o && typeof o === "object") { V[s] = Object.assign(fresh(s), o); draft[s] = true; savedDraft[s] = JSON.stringify(V[s]); } } catch (e) {} }
   }
-  const p = await Store.get("pending"); try { pending = p ? JSON.parse(p) : []; } catch (e) { pending = []; }
+  const p = st.pending; try { pending = p ? JSON.parse(p) : []; } catch (e) { pending = []; }
   $("nav").style.display = "flex"; $("todayBar").style.display = "flex";
   render();
+  if (pending.length) sendQueue(); // oldin yuborilmay qolganlar
 }
+window.addEventListener("online", () => { if (pending.length) sendQueue(); });
 start();
 </script>
 </body>
