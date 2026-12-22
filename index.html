@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261222j"></script>
-<script src="i18n.js?v=20261222j"></script>
+<script src="config.js?v=20261222k"></script>
+<script src="i18n.js?v=20261222k"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -727,7 +727,7 @@ async function vFetch(sec) {
   })());
 }
 async function vLoad(force) {
-  const sec = VW.mode === "bal" ? "kassa" : VW.sec;
+  const sec = VW.sec;
   if (vAll(sec) && !vAll(sec).old && !force) return renderView();
   // Eski ma'lumot bo'lsa darhol ko'rsatiladi, yangisi orqada keladi (oyna kutib qotib turmaydi)
   VW.err = ""; if (vAll(sec)) VW.upd = true; else VW.loading = true; renderView();
@@ -772,7 +772,14 @@ function vTotals(d, rows) {
   if (VW.sec === "kassa") {
     const s = { iu: 0, ou: 0, id: 0, od: 0 };
     rows.forEach(r => { s.iu += g(r, "inUzs"); s.ou += g(r, "outUzs"); s.id += g(r, "inUsd"); s.od += g(r, "outUsd"); });
-    return [[t("in"), `<b class="vin">+${fmt(s.iu)} ${t("som")}</b>${s.id ? `<small>+$${fmt(s.id)}</small>` : ""}`], [t("out"), `<b class="vout">−${fmt(s.ou)} ${t("som")}</b>${s.od ? `<small>−$${fmt(s.od)}</small>` : ""}`]];
+    const io = [[t("in"), `<b class="vin">+${fmt(s.iu)} ${t("som")}</b>${s.id ? `<small>+$${fmt(s.id)}</small>` : ""}`], [t("out"), `<b class="vout">−${fmt(s.ou)} ${t("som")}</b>${s.od ? `<small>−$${fmt(s.od)}</small>` : ""}`]];
+    if (VW.q || Object.keys(VW.f).length) return io; // qidiruv/filtrda qoldiq ma'nosiz — faqat kirim va chiqim
+    // Davr oxiridagi qoldiq = hozirgi qoldiq − davrdan keyingi harakatlar; boshidagi = oxiridagi − davr harakati
+    const [, to] = vRange(), all = vAll("kassa").rows; let au = 0, ad = 0;
+    if (to) all.forEach(r => { if (String(r[F.date + 1]) > to) { au += g(r, "inUzs") - g(r, "outUzs"); ad += g(r, "inUsd") - g(r, "outUsd"); } });
+    const cu = D.balance.uzs - au, cd = D.balance.usd - ad, ou = cu - (s.iu - s.ou), od = cd - (s.id - s.od);
+    const bal = (u, d) => `<b>${fmt(u)} ${t("som")}</b><small>$${fmt(d)}</small>`;
+    return [[t("dOpen"), bal(ou, od)], io[0], io[1], [t("dClose"), bal(cu, cd)]];
   }
   const ret = VW.sec === "sotuv" ? D.settings.values.ret : D.settings.values.out;
   let kg = 0, sum = 0;
@@ -801,9 +808,9 @@ function renderView() {
   if (!VIEW) return;
   const sc = $("sc"), top = sc.scrollTop;
   let h = `<div class="ttl">${t("view")}</div><div class="gap"></div>`;
-  h += vSeg("mode", [["rows", t("vRows")], ["debts", t("vDebts")], ["bal", t("vBal")], ["an", t("vAn")]], VW.mode);
-  if (VW.mode === "rows" || VW.mode === "bal") {
-    if (VW.mode === "rows") h += vSeg("sec", SECTIONS.map(s => [s, TITLE(s)]), VW.sec);
+  h += vSeg("mode", [["rows", t("vRows")], ["debts", t("vDebts")], ["an", t("vAn")]], VW.mode);
+  if (VW.mode === "rows") {
+    h += vSeg("sec", SECTIONS.map(s => [s, TITLE(s)]), VW.sec);
     h += `<div class="vch">${[["today", t("vToday")], ["week", t("vWeek")], ["month", t("vMonth")], ["all", t("vAll")], ["custom", t("vCustom")]].map(([p, l]) => `<span data-per="${p}" class="${VW.per === p ? "on" : ""}">${l}</span>`).join("")}</div>`;
     if (VW.per === "custom") h += dateRange("rows", VW.from, VW.to);
   }
@@ -812,8 +819,7 @@ function renderView() {
   else if (VW.err) h += `<div class="card" style="padding:14px">${esc(VW.err)} <b class="vlink" data-vretry="1">${t("retry")}</b></div>`;
   else if (VW.mode === "rows") h += vRowsHtml();
   else if (VW.mode === "debts") h += vDebtsHtml();
-  else if (VW.mode === "an") h += vAnalysisHtml();
-  else h += vBalHtml();
+  else h += vAnalysisHtml();
   sc.innerHTML = h; vBind(); sc.scrollTop = top;
   $("todayBar").style.display = "none"; mainBtn();
 }
@@ -822,7 +828,8 @@ function vRowsHtml() {
   const cols = vFilterCols(d), rows = vRows(d);
   let h = `<div class="vtools"><div class="vsearch"><i class="ti ti-search"></i><input data-vq="1" placeholder="${t("search")}" value="${esc(VW.q)}"></div><span class="vfb" data-vf="1"><i class="ti ti-filter"></i> ${t("vFilter")}${Object.keys(VW.f).length ? ` (${Object.keys(VW.f).length})` : ""}</span></div>`;
   const act = Object.keys(VW.f); if (act.length) h += `<div class="vch">${act.map(i => `<span class="on" data-vfx="${i}">${esc(d.headers[i])}: ${esc(lab(VW.f[i]))} <i class="ti ti-x"></i></span>`).join("")}<span data-vfx="all">${t("vClearAll")}</span></div>`;
-  h += `<div class="vtot">${vTotals(d, rows).map(([l, v]) => `<div><small>${l}</small>${v}</div>`).join("")}</div>`;
+  const tots = vTotals(d, rows);
+  h += `<div class="vtot${tots.length > 2 ? " v4" : ""}">${tots.map(([l, v]) => `<div><small>${l}</small>${v}</div>`).join("")}</div>`;
   h += `<div class="vcnt">${t("vCount", rows.length)}${d.cut ? " · " + t("vCut", d.rows.length) : ""}</div>`;
   if (!rows.length) return h + `<div class="card" style="padding:16px;text-align:center;color:var(--hint)">${t("notFound")}</div>`;
   h += `<div class="card">${rows.slice(0, VW.show).map(r => vRowHtml(d, r)).join("")}</div>`;
@@ -885,17 +892,6 @@ async function vEnsure(secs) {
   if (vEnsuring) return; vEnsuring = true;
   try { for (const s of secs) if (!vAll(s)) await vFetch(s); } catch (e) { toast(e.message); } finally { vEnsuring = false; }
   if (VIEW) renderView();
-}
-function vBalHtml() {
-  const d = vData("kassa");
-  let h = `<div class="bal"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span></div>`;
-  if (!d) return h;
-  const F = d.fields, days = {};
-  d.rows.forEach(r => { const dt = r[F.date + 1], o = days[dt] || (days[dt] = { iu: 0, ou: 0, id: 0, od: 0, n: 0 }); o.iu += num0(r[F.inUzs + 1]); o.ou += num0(r[F.outUzs + 1]); o.id += num0(r[F.inUsd + 1]); o.od += num0(r[F.outUsd + 1]); o.n++; });
-  const keys = Object.keys(days).sort().reverse();
-  if (!keys.length) return h + `<div class="card" style="padding:16px;text-align:center;color:var(--hint)">${t("notFound")}</div>`;
-  h += `<div class="card">${keys.map(dt => { const o = days[dt], net = o.iu - o.ou; return `<div class="vr" data-day="${dt}"><div class="vt"><div>${dmy(dt)}</div><small>${t("vDayLine", fmt(o.iu), fmt(o.ou), o.n)}${o.id || o.od ? ` · $ +${fmt(o.id)} / −${fmt(o.od)}` : ""}</small></div><b class="${net >= 0 ? "vin" : "vout"}">${net >= 0 ? "+" : ""}${fmt(net)}</b></div>`; }).join("")}</div>`;
-  return h;
 }
 // Sana oralig'i maydoni (kk.oo.yyyy): sana bosilsa kun · oy · yil aylantirib tanlanadi, belgisi bosilsa kalendar ochiladi
 const ymd2dmy = v => v ? v.slice(8, 10) + "." + v.slice(5, 7) + "." + v.slice(0, 4) : "";
@@ -1345,7 +1341,7 @@ async function setup() {
 }
 window.addEventListener("online", () => { if (pending.length) sendQueue(); });
 // Yangi versiya chiqqan bo'lsa (Telegram eski sahifani keshdan ochgan bo'lsa) — sahifa o'zi bir marta qayta yuklanadi
-const APP_V = "20261222j";
+const APP_V = "20261222k";
 async function checkVersion() {
   try {
     const html = await (await fetch(location.pathname + "?chk=" + Date.now(), { cache: "no-store" })).text();
