@@ -6,8 +6,8 @@
 <title>Kesh Plast</title>
 <!-- Fayllar yangilanganda ?v= qiymati o'zgartiriladi — Telegram eski nusxani keshdan olmasligi uchun -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261222b"></script>
-<script src="i18n.js?v=20261222b"></script>
+<script src="config.js?v=20261222e"></script>
+<script src="i18n.js?v=20261222e"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root{
@@ -90,8 +90,10 @@ input{font:inherit;color:inherit}
 .center{text-align:center}.muted{color:var(--sub);font-size:14px}
 .banner{display:flex;gap:8px;align-items:center;background:var(--warnbg);color:var(--warn);font-size:13px;padding:9px 12px;border-radius:12px;margin:8px 0 10px}
 .banner b{margin-left:auto;cursor:pointer;color:var(--link);white-space:nowrap}
-.today.st{font-size:14px}.today .sw{color:var(--sub)}.today .so{color:var(--ok,#2e9d5b);font-weight:600}.today .se{color:var(--danger)}.today small{color:var(--sub);margin-left:4px}
+.today.st{font-size:14px;transition:background .2s}.today.stok{background:var(--okbg)}.today.stok .so{font-size:15px}.today.sterr{background:rgba(217,59,59,.15)}.today .sw{color:var(--sub)}.today .so{color:var(--ok,#2e9d5b);font-weight:600}.today .se{color:var(--danger)}.today small{color:var(--sub);margin-left:4px}
 .lt .sw{color:var(--sub)}.lt .se{color:var(--danger)}
+.banner.edit{background:var(--tint);color:var(--link,#2481cc)}.banner b{margin-left:auto;cursor:pointer}
+.vupd{font-size:12px;color:var(--sub);margin:-2px 0 6px}
 .spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .bal.old b{opacity:.45}
 [data-dt]{cursor:pointer}
@@ -319,7 +321,8 @@ function itemsBlock(kind) {
     if (kind === "k") h += it.more ? pick("sort:" + i, "ti-badge", t("sort"), "", it.sort) : `<div class="more" data-more="${i}">${t("more", esc(it.sort || "—"))} <i class="ti ti-chevron-down"></i></div>`;
     h += `<div class="tot"><span style="color:var(--sub)">${t("sum")}</span><b class="${neg ? "neg-t" : ""}" id="is_${i}">${neg ? "−" : ""}${fmt(s)} ${t("som")}</b></div></div>`;
   });
-  h += `<div class="add" data-act="additem"><i class="ti ti-plus"></i>${t("addItem")}</div><div id="gt"></div>`;
+  if (!v.edit) h += `<div class="add" data-act="additem"><i class="ti ti-plus"></i>${t("addItem")}</div>`;
+  h += `<div id="gt"></div>`;
   return h;
 }
 function gtUpd() { const g = $("gt"); if (!g) return; const v = V[tab], tot = v.items.reduce((a, it) => a + num(it.kg) * num(it.price), 0), neg = isNeg(); g.innerHTML = v.items.length > 1 ? `<div class="bal" style="justify-content:space-between"><span>${t("total", v.items.length)}</span><b class="${neg ? "neg-t" : ""}">${neg ? "−" : ""}${fmt(tot)} ${t("som")}</b></div>` : ""; }
@@ -330,7 +333,8 @@ function render(keepScroll) {
   if (VIEW) return renderView();
   const v = V[tab], sc = $("sc"), top = sc.scrollTop, neg = isNeg(), O = D.lists.options[tab] || {}, S = D.settings.values;
   let h = pending.length && pendOff ? `<div class="banner"><i class="ti ti-cloud-upload"></i><span>${t("pending", pending.length)}</span><b id="resend">${t("send")}</b></div>` : "";
-  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) ? draftMark() : ""}</div><div class="gap"></div>`;
+  if (v.edit) h += `<div class="banner edit"><i class="ti ti-pencil"></i><span>${t("editing", TITLE(tab), v.edit.row)}</span><b id="editCancel">${t("cancel")}</b></div>`;
+  h += `<div class="ttl${neg ? " neg" : ""}">${neg ? (tab === "sotuv" ? t("returnSale") : t("returnSupplier")) : TITLE(tab)}${isDirty(tab) && !v.edit ? draftMark() : ""}</div><div class="gap"></div>`;
   if (tab === "kassa") {
     h += `<div class="bal${stale ? " old" : ""}"><i class="ti ti-wallet"></i><span>${t("balance")}: <b>${fmt(D.balance.uzs)} ${t("som")}</b> · <b>$${fmt(D.balance.usd)}</b></span><span class="dt" data-refresh="1">${stale === 1 ? `<i class="ti ti-refresh spin"></i> ${t("updating")}` : stale === 2 ? `<span style="color:var(--warn)">${t("notUpdated")}</span> <b class="rfb"><i class="ti ti-refresh"></i> ${t("refresh")}</b>` : `${t("asOf", dmy(D.balance.date))} <i class="ti ti-refresh rfi"></i>`}</span></div>`;
     h += `<div class="pill" data-k="dir"><div data-v="in" class="${v.dir === "in" ? "on" : ""}">${t("in")}</div><div data-v="out" class="${v.dir === "out" ? "on red" : ""}">${t("out")}</div></div>`;
@@ -357,7 +361,7 @@ function navDots() { $("nav").querySelectorAll("div[data-t]").forEach(n => { let
 function todayBar() { if ($("todayBar").classList.contains("st")) return; const n = D.log.filter(e => e.section === tab).length; $("todayBar").innerHTML = `<span><i class="ti ti-list"></i> ${t("today", n)}</span><i class="ti ti-chevron-up"></i>`; }
 
 function mainBtn() {
-  const neg = isNeg(), text = neg ? t("saveReturn") : t("save");
+  const neg = isNeg(), text = V[tab] && V[tab].edit ? t("saveEdit") : neg ? t("saveReturn") : t("save");
   if (inTg && tg.MainButton) {
     const show = screen === "form" && !VIEW && !$("ov").style.display.includes("flex");
     tg.MainButton.setParams({ text, color: neg ? "#d93b3b" : (tg.themeParams.button_color || "#2481cc"), text_color: "#ffffff", is_visible: show, is_active: !busy });
@@ -424,6 +428,7 @@ function bind() {
     markDraft(); render(1);
   });
   const rs = $("resend"); if (rs) rs.onclick = resendPending;
+  const ec = $("editCancel"); if (ec) ec.onclick = () => { hap("sel"); V[tab] = fresh(tab); render(); };
 }
 
 // ---------- tanlash oynasi ----------
@@ -484,8 +489,8 @@ function showLog() {
   sk = null; $("sht").textContent = t("todayTitle", TITLE(tab)); $("shq").style.display = "none";
   const list = D.log.filter(e => e.section === tab);
   $("shl").innerHTML = list.length ? list.map(e => { const l = e.status === "yozildi" ? leftSec(e) : 0;
-    const wait = e.status === ST_WAIT, er = e.status === ST_ERR, off = !wait && !er && e.status !== "yozildi";
-    const st = wait ? ` · <span class="sw"><i class="ti ti-loader-2 spin"></i> ${t("waiting")}</span>` : er ? ` · <span class="se">⚠ ${esc(e.err || t("failed"))}</span>` : off ? " · " + t("cancelled") : "";
+    const wait = e.status === ST_WAIT, er = e.status === ST_ERR, ed = e.status === "tahrirlandi", off = !wait && !er && !ed && e.status !== "yozildi";
+    const st = wait ? ` · <span class="sw"><i class="ti ti-loader-2 spin"></i> ${t("waiting")}</span>` : er ? ` · <span class="se">⚠ ${esc(e.err || t("failed"))}</span>` : ed ? " · " + esc(t("editedRow", e.rows)) : off ? " · " + t("cancelled") : "";
     return `<div class="it${off ? " off" : ""}" style="cursor:default"><span>${esc(e.summary)}<span class="lt">${esc(e.time)} · ${esc(e.mine ? t("you") : e.who)}${st}</span></span><span style="text-align:right;font-size:14px">${esc(e.amount)}${l ? `<br><span data-undo="${esc(e.clientId)}" style="color:var(--danger);font-size:13px;cursor:pointer;display:inline-block;padding:8px 0">${t("undo")} · ${mmss(l)}</span>` : ""}</span></div>`; }).join("") : `<div class="gl">${t("noEntries")}</div>`;
   $("shl").querySelectorAll("[data-undo]").forEach(u => u.onclick = async () => { await doUndo(u.dataset.undo); showLog(); });
   $("ov").style.display = "flex"; backBtn(); mainBtn();
@@ -530,6 +535,7 @@ async function save() {
     $("err").textContent = t("fillRed"); return;
   }
   const sec = tab, keep = V[sec];
+  if (keep.edit) return saveEdit(sec, keep, data);
   const req = { section: sec, clientId: keep.clientId || uuid(), data };
   const loc = localEntry(req);
   D.log = D.log.filter(e => e.clientId !== req.clientId); D.log.unshift(loc);
@@ -537,6 +543,18 @@ async function save() {
   clearDraft(sec); const n = fresh(sec); n.date = keep.date; V[sec] = n; render();
   strip("wait", loc.summary);
   sendQueue();
+}
+// Tahrirlash: forma darhol bo'shaydi, javob kelguncha pastda "Saqlanmoqda…"; rad etilsa forma qaytadi
+async function saveEdit(sec, keep, data) {
+  clearDraft(sec); V[sec] = fresh(sec); render();
+  strip("wait", t("editing", TITLE(sec), keep.edit.row));
+  try {
+    const r = await api("edit", { section: sec, row: keep.edit.row, orig: keep.edit.orig, data });
+    hap("n", "success"); D.log.unshift(r.entry); markViewOld(sec); changedLocal = true;
+    strip("ok", r.entry.summary, t("editedStrip")); if (!refreshing) fetchFresh(); // qoldiq va qarzlar yangilanadi
+  } catch (e) {
+    hap("n", "error"); V[sec] = keep; render(); strip("err", e.message);
+  }
 }
 // Hali serverdan javob kelmagan yozuv — "Bugun" ro'yxatida ⏳ bilan turadi
 function localEntry(req) {
@@ -563,7 +581,7 @@ async function sendQueue() {
       try {
         const r = await api("save", req);
         pending.shift(); Store.set("pending", JSON.stringify(pending)); pendOff = false;
-        applyEntry(req.section, req, r.entry); strip("ok");
+        applyEntry(req.section, req, r.entry); strip("ok", (D.log.find(e => e.clientId === req.clientId) || {}).summary);
       } catch (e) {
         if (e.network) { pendOff = true; strip("off"); break; } // internet qaytganda yana yuboriladi
         pending.shift(); Store.set("pending", JSON.stringify(pending));
@@ -592,15 +610,15 @@ function backToForm(req) {
 }
 // Pastki qator holati: wait — saqlanmoqda, ok — saqlandi, off — internet yo'q, err — xato
 let stripTimer = null;
-function strip(kind, x) {
+function strip(kind, x, label) {
   const b = $("todayBar"); clearTimeout(stripTimer);
   const html = { wait: `<span class="sw"><i class="ti ti-loader-2 spin"></i> ${t("savingStrip")} <small>${esc(x || "")}</small></span>`,
-    ok: `<span class="so"><i class="ti ti-circle-check"></i> ${t("savedStrip")}</span>`,
+    ok: `<span class="so"><i class="ti ti-circle-check"></i> ${label || t("savedStrip")} <small>${esc(x || "")}</small></span>`,
     off: `<span class="sw"><i class="ti ti-cloud-off"></i> ${t("offlineSaved")}</span>`,
     err: `<span class="se"><i class="ti ti-alert-triangle"></i> ${esc(x || "")}</span>` }[kind];
-  b.innerHTML = html; b.classList.add("st");
+  b.innerHTML = html; b.classList.add("st"); b.classList.toggle("stok", kind === "ok"); b.classList.toggle("sterr", kind === "err");
   if (kind === "wait" || (kind === "ok" && pending.length)) return;
-  stripTimer = setTimeout(() => { b.classList.remove("st"); todayBar(); }, kind === "err" ? 5000 : 2500);
+  stripTimer = setTimeout(() => { b.classList.remove("st", "stok", "sterr"); todayBar(); }, kind === "err" ? 6000 : 4000);
 }
 function setBusy(on) {
   if (inTg && tg.MainButton) { on ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress(); tg.MainButton.setParams({ is_active: !on }); }
@@ -700,9 +718,10 @@ async function vFetch(sec) {
 async function vLoad(force) {
   const sec = VW.mode === "bal" ? "kassa" : VW.sec;
   if (vAll(sec) && !vAll(sec).old && !force) return renderView();
-  VW.err = ""; if (!vAll(sec)) { VW.loading = true; renderView(); }
+  // Eski ma'lumot bo'lsa darhol ko'rsatiladi, yangisi orqada keladi (oyna kutib qotib turmaydi)
+  VW.err = ""; if (vAll(sec)) VW.upd = true; else VW.loading = true; renderView();
   try { await vFetch(sec); } catch (e) { if (!vAll(sec)) VW.err = e.message; else toast(t("notUpdatedLong")); }
-  VW.loading = false; if (VIEW) renderView();
+  VW.loading = false; VW.upd = false; if (VIEW) renderView();
 }
 // Qarzlar ro'yxati forma ochilganda kelgan ma'lumotdan tuziladi — serverga alohida so'rov yo'q, darhol chiqadi
 function vLoadDebts() { vBuildDebts(); renderView(); }
@@ -777,6 +796,7 @@ function renderView() {
     h += `<div class="vch">${[["today", t("vToday")], ["week", t("vWeek")], ["month", t("vMonth")], ["all", t("vAll")], ["custom", t("vCustom")]].map(([p, l]) => `<span data-per="${p}" class="${VW.per === p ? "on" : ""}">${l}</span>`).join("")}</div>`;
     if (VW.per === "custom") h += dateRange("rows", VW.from, VW.to);
   }
+  if (VW.upd && !VW.loading && VW.mode !== "an" && VW.mode !== "debts") h += `<div class="vupd"><i class="ti ti-refresh spin"></i> ${t("vUpdating")}</div>`;
   if (VW.loading) h += `<div class="vload"><i class="ti ti-loader-2 spin"></i> ${t("vLoading")}</div>`;
   else if (VW.err) h += `<div class="card" style="padding:14px">${esc(VW.err)} <b class="vlink" data-vretry="1">${t("retry")}</b></div>`;
   else if (VW.mode === "rows") h += vRowsHtml();
@@ -1011,7 +1031,25 @@ function vSheet(title, html, bindFn) {
 function vOpenRow(rowNum) {
   const d = vAll(VW.sec); const r = d && d.rows.find(x => x[0] === rowNum); if (!r) return;
   const val = x => typeof x === "number" ? fmt(x) : (/^\d{4}-\d{2}-\d{2}$/.test(String(x)) ? dmy(x) : String(x));
-  vSheet(t("vRowTitle", TITLE(VW.sec), rowNum), d.headers.map((hd, i) => r[i + 1] === "" ? "" : `<div class="it vkv"><span class="k">${esc(hd)}</span><span>${esc(val(r[i + 1]))}</span></div>`).join(""));
+  const btn = D.settings.canEdit ? `<button class="btn" id="vEdit" style="margin-top:14px"><i class="ti ti-pencil"></i> ${t("editRow")}</button>` : "";
+  vSheet(t("vRowTitle", TITLE(VW.sec), rowNum), d.headers.map((hd, i) => r[i + 1] === "" ? "" : `<div class="it vkv"><span class="k">${esc(hd)}</span><span>${esc(val(r[i + 1]))}</span></div>`).join("") + btn,
+    el => { const b = el.querySelector("#vEdit"); if (b) b.onclick = () => vEditRow(VW.sec, d, r); });
+}
+// Hisobotdagi qatorni formaga olib o'tadi: o'zgartirib saqlansa, varaqdagi aynan shu qator yangilanadi
+function vEditRow(sec, d, r) {
+  const F = d.fields, g = k => F[k] === undefined ? "" : r[F[k] + 1], orig = {};
+  Object.keys(F).forEach(k => orig[k] = g(k));
+  const n0 = k => num0(g(k));
+  const data = sec === "kassa"
+    ? { date: g("date"), code: g("code"), party: g("party"), note: g("note"), a: { inUzs: n0("inUzs"), outUzs: n0("outUzs"), inUsd: n0("inUsd"), outUsd: n0("outUsd") } }
+    : { date: g("date"), type: g("type"), vid: g("vid"), party: g("party"), status: g("status"), items: [{ item: g("item"), kg: n0("kg"), price: n0("price"), sort: g("sort") }] };
+  const v = Object.assign(fresh(sec), backToForm({ section: sec, clientId: uuid(), data }));
+  if (v.items) v.items.forEach(it => it.open = true);
+  v.edit = { row: r[0], orig };
+  V[sec] = v; closeSheet();
+  VIEW = false; tab = sec; bad = {};
+  $("nav").querySelectorAll("div[data-t]").forEach(x => x.classList.toggle("on", x.dataset.t === sec));
+  $("todayBar").style.display = "flex"; render(); $("sc").scrollTop = 0;
 }
 function vOpenFilters() {
   const cols = vFilterColsCache;
