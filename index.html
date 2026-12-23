@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz" data-v="20261223n">
+<html lang="uz" data-v="20261223o">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -124,11 +124,13 @@ input::placeholder{color:var(--sub);opacity:.75}
 <div id="ov"><div id="sh" role="dialog" aria-labelledby="sht"><div class="gr"></div><div class="r"><h2 id="sht"></h2><div id="shr"></div><button class="m" id="shx" style="padding:6px" aria-label="✕"><svg class="i"><use href="#i-x"/></svg></button></div><input id="shq" autocomplete="off"><div id="shl"></div></div></div>
 <div id="toast" role="status"></div>
 <script id="tgs" async src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="config.js?v=20261223n"></script>
-<script src="i18n.js?v=20261223n"></script>
+<script src="config.js?v=20261223o"></script>
+<script src="i18n.js?v=20261223o"></script>
 <script>
 "use strict";
-const APP_V = "20261223n";
+// Hamma nomlar shu funksiya ichida: iPhone Telegrami sahifaga qo'shadigan kod (var head, css, style) ularni bosib ketmaydi
+(() => {
+const APP_V = "20261223o";
 const CFG = window.KPB_CONFIG || {}, I18N = window.KPB_I18N;
 // Telegram ma'lumoti manzilning o'zida keladi — shuning uchun telegram.org skripti sekin yuklansa ham ilova darhol ochiladi
 const HP = new URLSearchParams(location.hash.slice(1)), jp = s => { try { return JSON.parse(s || "null"); } catch (e) { return null; } };
@@ -1071,6 +1073,7 @@ async function checkVersion() {
   } catch (e) {}
 }
 start(); setTimeout(checkVersion, 4000);
+})();
 </script>
 </body>
 </html>
