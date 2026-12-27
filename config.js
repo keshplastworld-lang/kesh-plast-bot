@@ -4,5 +4,6 @@ window.KPB_CONFIG = {
   companyName: "Kesh Plast World",
   firstYear: 2026, yearCount: 5, // grafikda tanlanadigan yillar: 2026–2030
   mixItem: "Замеслар", // qorishma: Инфо varag'idagi xomashyo ro'yxatida qanday yozilgan bo'lsa, shunday
+  noteCount: 6, // Kassada forma ostida chiqadigan tayyor izohlar soni
   requestTimeoutMs: 30000,
 };
